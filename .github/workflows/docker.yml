@@ -1,0 +1,57 @@
+# The CPU image of this branch: upstream master plus the fixes it doesn't have yet.
+# The job follows upstream's `publish-docker`, removed in rzru/nightingale@9e0195d.
+# TODO: delete this branch once these are merged and released:
+# https://github.com/rzru/nightingale/pull/227
+# https://github.com/rzru/nightingale/pull/228
+# https://github.com/rzru/nightingale/pull/229
+# https://github.com/rzru/nightingale/pull/230
+name: Docker
+
+on:
+  push:
+    branches: [home]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish-docker:
+    name: Publish Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Tags: latest, sha-<commit>.
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest
+            type=sha
+
+      - name: Build and push CPU image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            PIXABAY_API_KEY=${{ secrets.PIXABAY_API_KEY }}
