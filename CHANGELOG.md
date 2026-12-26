@@ -26,9 +26,12 @@ below.
 - Lyrics with line timings (LRC) no longer go out of sync after a line with two sentences in it. Use Realign on a song to fix it.
 - The phone queue page now reconnects after the phone locks or loses network and refreshes the queue and playback controls, so it no longer stays out of sync with the host.
 - Transcribed lyrics no longer pick up lines such as "No annotations or descriptions. Go." or rows of dots. Analyze a song again to fix its lyrics.
+- Scoring now compares your voice with the moment of the song you were singing, so notes sung on time count fully, and a mic that stops sending sound stops earning points. If you raised Mic latency by hand to get better scores, run the latency test again.
 
 ### Features
 
+- Your microphone can now play through the speakers on every screen, so you can sing through a sound system. Turn it on with the mic button at the top of the sidebar or in **Settings → General**. If you already had mic monitoring on, you will now hear yourself in the menus too. The web app also gets reverb, a volume per microphone, a guard against howling, and echo cancellation and noise suppression settings.
+- Each microphone now keeps its own latency compensation, so scoring stays aligned when you switch mics or sing in multiplayer with different ones. The latency test plays five beeps, shows how much the runs differ, and saves the middle value; settings tells you when a mic has not been measured.
 - Analyzing songs is faster on Linux and Windows computers with an Intel processor and no NVIDIA card: separating vocals with the default Karaoke model takes about half the time. The first analysis takes a couple of minutes longer while the model is prepared. Existing installs need to re-run setup to get it.
 - Library filters now live behind a filter button that opens a side panel, with a new Language filter so you can show only songs in a specific language, including USDX songs whose language is stored by name.
 - Fine-tune lyric timing on a new editor page: drag lines and words on a zoomable timeline, link or detach their boundaries, preview with the same lyrics view as playback, and save in place.

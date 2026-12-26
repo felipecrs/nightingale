@@ -8,7 +8,11 @@ import {
   PITCH_WINDOW_SAMPLES,
 } from '@/features/playback/lib/pitch/constants';
 import { createPitchDetector, detectPitchFromSamples } from '@/features/playback/lib/pitch/detect';
-import type { PitchSeries, ReferencePitchTrack } from '@/features/playback/lib/pitch/state';
+import type {
+  MicPitchReading,
+  PitchSeries,
+  ReferencePitchTrack,
+} from '@/features/playback/lib/pitch/state';
 import {
   analyzeReferencePitches,
   PitchScoring,
@@ -27,7 +31,7 @@ export type PitchScoringSource = {
 
 export function usePitchScoring(
   { isReady, duration, getReferenceBuffer, subscribe }: PitchScoringSource,
-  micPitch: number | null,
+  micPitch: MicPitchReading | null,
   latencyCompensationSec = DEFAULT_MIC_LATENCY_COMPENSATION_SEC,
 ) {
   const refDetector = useRef(createPitchDetector());
@@ -78,10 +82,19 @@ export function usePitchScoring(
     const run = (t: number) => {
       const reference = getReferenceBuffer();
       const track = referenceTrackRef.current;
-      const mp = micPitchRef.current;
+      const reading = micPitchRef.current;
+      const mp = reading?.hz ?? null;
       const referenceTime = Math.max(0, t - latencyRef.current);
+      // The mic reading is older than this tick, on top of the mic's measured delay: score it
+      // against the reference of its own moment, matching the middles of the two windows.
+      const readingAgeSec =
+        reference && reading
+          ? (performance.now() - reading.heardAtMs) / 1000 +
+            PITCH_WINDOW_SAMPLES / reference.sampleRate / 2
+          : 0;
       const refHz =
-        reference && sampleVocalsWindow(reference, t, scratchRef.current, latencyRef.current)
+        reference &&
+        sampleVocalsWindow(reference, t - readingAgeSec, scratchRef.current, latencyRef.current)
           ? detectPitchFromSamples(refDetector.current, scratchRef.current, reference.sampleRate)
           : null;
       const sim = refHz !== null && mp !== null ? pitchSimilarity(refHz, mp) : 0;

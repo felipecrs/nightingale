@@ -171,7 +171,12 @@ export const DEFAULTS = {
   beam_size: 8,
   batch_size: 8,
   mic_monitor_gain: 0.65,
+  mic_monitor_gains: null,
+  mic_monitor_reverb: null,
+  mic_echo_cancellation: null,
+  mic_noise_suppression: null,
   mic_latency_compensation_sec: DEFAULT_MIC_LATENCY_COMPENSATION_SEC,
+  mic_latency_by_device: null,
   combine_multi_channel: true,
   multiplayer_combine_multi_channel: true,
   auto_analyze: false,
@@ -196,7 +201,12 @@ export const DEFAULTS = {
   | 'beam_size'
   | 'batch_size'
   | 'mic_monitor_gain'
+  | 'mic_monitor_gains'
+  | 'mic_monitor_reverb'
+  | 'mic_echo_cancellation'
+  | 'mic_noise_suppression'
   | 'mic_latency_compensation_sec'
+  | 'mic_latency_by_device'
   | 'combine_multi_channel'
   | 'multiplayer_combine_multi_channel'
   | 'auto_analyze'
@@ -230,9 +240,8 @@ export const NAV = {
     window: 0,
     language: 1,
     microphone: 2,
-    micMonitorGain: 3,
-    micLatency: 4,
-    micTest: 5,
+    hearYourself: 3,
+    micMonitorGain: 4,
   },
   playback: {
     background: 0,
@@ -277,14 +286,40 @@ export function getAnalysisNav(isParakeet: boolean) {
       };
 }
 
-export function getSettingsStops(
-  tab: SettingsTab,
-  isParakeet: boolean,
+// The fields below the monitor volume move with the number of per-mic sliders,
+// and the web-only ones map to -1 when they aren't rendered.
+export function getMicNav(effects: boolean, micVolumes: number) {
+  const micVolume = NAV.general.micMonitorGain + 1;
+  const afterVolumes = micVolume + micVolumes;
+  const micLatency = effects ? afterVolumes + 2 : afterVolumes;
+  return {
+    micVolume,
+    reverb: effects ? afterVolumes : -1,
+    processing: effects ? afterVolumes + 1 : -1,
+    micLatency,
+    micTest: micLatency + 1,
+  };
+}
+
+export function getGeneralStops(
   hasMultiChannelInput: boolean,
+  effects: boolean,
+  micVolumes: number,
 ) {
-  if (tab === 'general') {
-    return [2, 2, hasMultiChannelInput ? 2 : 1, 1, 2, 2];
-  }
+  return [
+    2,
+    2,
+    hasMultiChannelInput ? 2 : 1,
+    1,
+    1,
+    ...Array.from({ length: micVolumes }, () => 1),
+    ...(effects ? [1, 2] : []),
+    2,
+    2,
+  ];
+}
+
+export function getSettingsStops(tab: Exclude<SettingsTab, 'general'>, isParakeet: boolean) {
   if (tab === 'playback') {
     return [2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1];
   }

@@ -6,7 +6,7 @@ import { LogViewer } from '@/features/settings/components/log-viewer';
 import { SettingsPageShell } from '@/features/settings/components/settings-page-shell';
 import { useSettingsNavigation } from '@/features/settings/hooks/use-settings-navigation';
 
-const LOG_STOPS = getSettingsStops('log', false, false);
+const LOG_STOPS = getSettingsStops('log', false);
 
 export const LogSettingsPage = () => {
   const navigate = useNavigate();

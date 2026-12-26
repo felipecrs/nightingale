@@ -82,7 +82,7 @@ export const AnalysisSettingsPage = () => {
     mutate({ vocal_detection_threshold_pct: pct });
   };
 
-  const stops = useMemo(() => getSettingsStops('analysis', isParakeet, false), [isParakeet]);
+  const stops = useMemo(() => getSettingsStops('analysis', isParakeet), [isParakeet]);
 
   const { getFocusClassName, syncFocusFromElement } = useSettingsNavigation({
     containerRef,

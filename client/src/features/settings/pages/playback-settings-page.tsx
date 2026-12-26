@@ -41,7 +41,7 @@ import { useConfig } from '@/shared/config/use-config';
 import { useConfigMutation } from '@/shared/config/use-config-mutation';
 import type { AppConfig } from '@/types/AppConfig';
 
-const PLAYBACK_STOPS = getSettingsStops('playback', false, false);
+const PLAYBACK_STOPS = getSettingsStops('playback', false);
 
 const playbackSettings = (config: AppConfig | undefined) => {
   const lyricsColors = lyricsColorsFromConfig(config);

@@ -1,7 +1,19 @@
 import type { AppConfig } from '@/types/AppConfig';
 
-import { updateMicMonitorGain } from './microphone';
 import { invoke } from './runtime';
+
+/** Written on every save; the app's other windows get a `storage` event for it. */
+const SAVED_KEY = 'nightingale-config-saved';
+
+export const subscribeConfigSavedElsewhere = (listener: () => void): (() => void) => {
+  const onStorage = (event: StorageEvent): void => {
+    if (event.key === SAVED_KEY) {
+      listener();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+};
 
 export function getPreloadedConfig(): AppConfig | undefined {
   if (typeof window === 'undefined') {
@@ -18,9 +30,7 @@ export const loadConfig = async (): Promise<AppConfig> => {
 export const saveConfig = async (config: AppConfig): Promise<AppConfig> => {
   const saved = await invoke<AppConfig>('save_config', { config });
 
-  if (saved.mic_monitor_gain !== null) {
-    updateMicMonitorGain(saved.mic_monitor_gain);
-  }
+  localStorage.setItem(SAVED_KEY, String(Date.now()));
 
   return saved;
 };

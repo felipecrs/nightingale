@@ -1,17 +1,21 @@
+import { useSetAtom } from 'jotai';
 import { useEffect, useMemo, useState } from 'react';
 
+import { micMonitorPausedAtom } from '@/features/microphone/atoms/mic-monitor';
 import { useMicDevicesQuery, type MicDevice } from '@/features/microphone/queries/use-mic-devices';
+import type { MicLatency } from '@/features/settings/hooks/use-mic-latency';
+import type { useMicMonitorSettings } from '@/features/settings/hooks/use-mic-monitor-settings';
 import { t } from '@/i18n';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Field } from '@/shared/components/ui/field';
 import { Label } from '@/shared/components/ui/label';
-import { Slider } from '@/shared/components/ui/slider';
 import { useConfigMutation } from '@/shared/config/use-config-mutation';
 import type { AppConfig } from '@/types/AppConfig';
 
 import { NAV } from './constants';
 import { MicLatencyField } from './mic-latency-field';
+import { MicMonitorFields } from './mic-monitor-fields';
 import { MicTestField } from './mic-test-field';
 import { Hint, SettingsSelect } from './settings-controls';
 
@@ -20,12 +24,10 @@ const DEFAULT_MIC_ID = '__default__';
 type MicrophoneSettingsProps = {
   savedMicId: string | null;
   combineMultiChannel: boolean;
-  monitorGain: number;
-  latencySec: number;
+  monitor: ReturnType<typeof useMicMonitorSettings>;
+  latency: MicLatency;
   getFocusClassName: (segment: number, slot?: number) => string;
   onMultiChannelAvailabilityChange: (available: boolean) => void;
-  onMonitorGainChange: (gain: number) => void;
-  onLatencyChange: (latencySec: number) => void;
 };
 
 const microphoneOptions = (devices: MicDevice[], preferred: string | null) => {
@@ -87,12 +89,10 @@ const useLegacyMicrophoneMigration = (
 export function MicrophoneSettings({
   savedMicId,
   combineMultiChannel,
-  monitorGain,
-  latencySec,
+  monitor,
+  latency,
   getFocusClassName,
   onMultiChannelAvailabilityChange,
-  onMonitorGainChange,
-  onLatencyChange,
 }: MicrophoneSettingsProps) {
   const { mutate } = useConfigMutation();
   const micDevicesQuery = useMicDevicesQuery(undefined, true, combineMultiChannel);
@@ -104,11 +104,11 @@ export function MicrophoneSettings({
   const preferredMic = preferredMicInput === undefined ? savedMicId : preferredMicInput;
   const [micTestBusy, setMicTestBusy] = useState(false);
   const [latencyMeasuring, setLatencyMeasuring] = useState(false);
+  const setMonitorPaused = useSetAtom(micMonitorPausedAtom);
   const micOptions = useMemo(
     () => microphoneOptions(micDevices, preferredMic),
     [micDevices, preferredMic],
   );
-  const monitorGainPct = Math.round(monitorGain * 100);
   const controlsDisabled = micTestBusy || latencyMeasuring;
 
   useLegacyMicrophoneMigration(preferredMic, micDevices, mutate);
@@ -147,38 +147,26 @@ export function MicrophoneSettings({
         <MicrophoneRetryButton query={micDevicesQuery} />
       </Field>
 
-      <Field>
-        <Label>{t('settings.microphoneSettings.micMonitorGain')}</Label>
-        <Hint>
-          {t('settings.microphoneSettings.volumeOfYourMicrophonePlayedDescription', {
-            value1: monitorGainPct,
-          })}
-        </Hint>
-        <Slider
-          min={0}
-          max={200}
-          step={1}
-          value={[monitorGainPct]}
-          onValueChange={([pct]) => onMonitorGainChange(pct / 100)}
-          className={getFocusClassName(NAV.general.micMonitorGain)}
-        />
-      </Field>
+      <MicMonitorFields settings={monitor} getFocusClassName={getFocusClassName} />
 
       <MicLatencyField
+        key={preferredMic ?? DEFAULT_MIC_ID}
         selectedMicId={preferredMic}
-        latencySec={latencySec}
+        latency={latency}
         disabled={micTestBusy}
-        sliderClassName={getFocusClassName(NAV.general.micLatency, 0)}
-        buttonClassName={getFocusClassName(NAV.general.micLatency, 1)}
-        onMeasuringChange={setLatencyMeasuring}
-        onLatencyChange={onLatencyChange}
+        sliderClassName={getFocusClassName(monitor.nav.micLatency, 0)}
+        buttonClassName={getFocusClassName(monitor.nav.micLatency, 1)}
+        onMeasuringChange={(measuring) => {
+          setLatencyMeasuring(measuring);
+          setMonitorPaused(measuring);
+        }}
       />
 
       <MicTestField
         selectedMicId={preferredMic}
         disabled={latencyMeasuring}
-        startButtonClassName={getFocusClassName(NAV.general.micTest, 0)}
-        playButtonClassName={getFocusClassName(NAV.general.micTest, 1)}
+        startButtonClassName={getFocusClassName(monitor.nav.micTest, 0)}
+        playButtonClassName={getFocusClassName(monitor.nav.micTest, 1)}
         onBusyChange={setMicTestBusy}
         onCaptureStarted={() => void micDevicesQuery.refetch()}
       />

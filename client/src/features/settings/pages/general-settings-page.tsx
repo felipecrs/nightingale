@@ -2,15 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { setFullScreen, isFullScreen as tauriIsFullScreen } from '@/bridge/fullScreen';
+import { MIC_EFFECTS_SUPPORTED } from '@/bridge/microphone';
 import { openUrl } from '@/bridge/opener';
+import { useMicDevicesQuery } from '@/features/microphone/queries/use-mic-devices';
 import {
-  DEFAULTS,
   NAV,
   MIC_LATENCY_MAX,
   MIC_LATENCY_STEP,
-  MIC_MONITOR_GAIN_MAX,
-  MIC_MONITOR_GAIN_STEP,
-  getSettingsStops,
+  getGeneralStops,
 } from '@/features/settings/components/constants';
 import { MicrophoneSettings } from '@/features/settings/components/microphone-settings';
 import {
@@ -19,6 +18,8 @@ import {
   SettingsSelect,
 } from '@/features/settings/components/settings-controls';
 import { SettingsPageShell } from '@/features/settings/components/settings-page-shell';
+import { useMicLatency } from '@/features/settings/hooks/use-mic-latency';
+import { useMicMonitorSettings } from '@/features/settings/hooks/use-mic-monitor-settings';
 import { useSettingsNavigation } from '@/features/settings/hooks/use-settings-navigation';
 import { LANGUAGE_OPTIONS, t, useTranslation } from '@/i18n';
 import { Button } from '@/shared/components/ui/button';
@@ -39,8 +40,6 @@ const generalSettings = (config: AppConfig | undefined) => {
       fullscreen: undefined,
       preferredMic: null,
       combineMultiChannel: true,
-      micMonitorGain: DEFAULTS.mic_monitor_gain,
-      micLatency: DEFAULTS.mic_latency_compensation_sec,
     };
   }
 
@@ -48,8 +47,6 @@ const generalSettings = (config: AppConfig | undefined) => {
     fullscreen: config.fullscreen,
     preferredMic: config.preferred_mic,
     combineMultiChannel: config.combine_multi_channel ?? true,
-    micMonitorGain: config.mic_monitor_gain ?? DEFAULTS.mic_monitor_gain,
-    micLatency: config.mic_latency_compensation_sec ?? DEFAULTS.mic_latency_compensation_sec,
   };
 };
 
@@ -63,10 +60,9 @@ export const GeneralSettingsPage = () => {
   const [hasMultiChannelInput, setHasMultiChannelInput] = useState(false);
   const general = generalSettings(config);
   const [isFullScreen, setIsFullScreen] = useState<boolean | null | undefined>(general.fullscreen);
-  const [micMonitorGainInput, setMicMonitorGain] = useState<number | null>(null);
-  const micMonitorGain = micMonitorGainInput ?? general.micMonitorGain;
-  const [micLatencySecInput, setMicLatencySec] = useState<number | null>(null);
-  const micLatencySec = micLatencySecInput ?? general.micLatency;
+  const micDevices = useMicDevicesQuery(undefined, true, general.combineMultiChannel).data;
+  const monitor = useMicMonitorSettings(config, micDevices);
+  const micLatency = useMicLatency(config, general.preferredMic);
 
   const close = (): void => {
     void navigate('/');
@@ -80,16 +76,6 @@ export const GeneralSettingsPage = () => {
     void updateIsFullScreen();
   }, []);
 
-  const updateMicMonitorGain = (gain: number) => {
-    setMicMonitorGain(gain);
-    mutate({ mic_monitor_gain: gain });
-  };
-
-  const updateMicLatency = (latencySec: number) => {
-    setMicLatencySec(latencySec);
-    mutate({ mic_latency_compensation_sec: latencySec });
-  };
-
   const updateLanguage = (language: string) => {
     setLanguage(language);
     mutate({ language: language === 'system' ? null : language });
@@ -102,8 +88,8 @@ export const GeneralSettingsPage = () => {
   };
 
   const stops = useMemo(
-    () => getSettingsStops('general', false, hasMultiChannelInput),
-    [hasMultiChannelInput],
+    () => getGeneralStops(hasMultiChannelInput, MIC_EFFECTS_SUPPORTED, monitor.volumes.length),
+    [hasMultiChannelInput, monitor.volumes.length],
   );
 
   const { getFocusClassName, syncFocusFromElement } = useSettingsNavigation({
@@ -112,14 +98,14 @@ export const GeneralSettingsPage = () => {
     stops,
     onBack: close,
     onAdjust: (segment, direction) => {
-      if (segment === NAV.general.micMonitorGain) {
-        const delta = direction === 'right' ? MIC_MONITOR_GAIN_STEP : -MIC_MONITOR_GAIN_STEP;
-        updateMicMonitorGain(Math.min(MIC_MONITOR_GAIN_MAX, Math.max(0, micMonitorGain + delta)));
+      if (monitor.adjust(segment, direction)) {
         return true;
       }
-      if (segment === NAV.general.micLatency) {
+      if (segment === monitor.nav.micLatency) {
         const delta = direction === 'right' ? MIC_LATENCY_STEP : -MIC_LATENCY_STEP;
-        updateMicLatency(Math.min(MIC_LATENCY_MAX, Math.max(0, micLatencySec + delta)));
+        if (!micLatency.loading) {
+          micLatency.save(Math.min(MIC_LATENCY_MAX, Math.max(0, micLatency.latencySec + delta)));
+        }
         return true;
       }
       return false;
@@ -181,12 +167,10 @@ export const GeneralSettingsPage = () => {
         <MicrophoneSettings
           savedMicId={general.preferredMic}
           combineMultiChannel={general.combineMultiChannel}
-          monitorGain={micMonitorGain}
-          latencySec={micLatencySec}
+          monitor={monitor}
+          latency={micLatency}
           getFocusClassName={getFocusClassName}
           onMultiChannelAvailabilityChange={setHasMultiChannelInput}
-          onMonitorGainChange={updateMicMonitorGain}
-          onLatencyChange={updateMicLatency}
         />
       </FieldGroup>
     </SettingsPageShell>

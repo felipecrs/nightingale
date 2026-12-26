@@ -6,7 +6,7 @@ import { getSettingsStops } from '@/features/settings/components/constants';
 import { SettingsPageShell } from '@/features/settings/components/settings-page-shell';
 import { useSettingsNavigation } from '@/features/settings/hooks/use-settings-navigation';
 
-const PLUGINS_STOPS = getSettingsStops('plugins', false, false);
+const PLUGINS_STOPS = getSettingsStops('plugins', false);
 
 export const PluginsSettingsPage = () => {
   const navigate = useNavigate();

@@ -1,0 +1,153 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Mic monitor latency</title>
+<style>
+  body { font: 14px system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+  pre { white-space: pre-wrap; }
+</style>
+<h1>Mic monitor latency</h1>
+<p>
+  Plays short, quiet sweeps on the speakers and times them arriving back at the microphone. That
+  round trip (speaker buffer + mic buffer) is what a singer hears as the monitor delay. It runs
+  for about 15 s per setup. Keep the room quiet, speakers audible to the mic, and open this file in
+  the same browser you sing in.
+</p>
+<p>
+  <button id="run">Measure</button>
+  <label>Level <input id="level" type="range" min="0.02" max="1" step="0.02" value="0.2" /></label>
+</p>
+<pre id="log"></pre>
+<script>
+  const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  // The first row is the monitor as it was before 2026-12; the others are what the app asks for now.
+  const LOW = { ...RAW, latency: { ideal: 0 } };
+  const SETUPS = [
+    { name: 'before: raw mic', context: {}, audio: RAW },
+    { name: 'now: raw mic, smallest input buffer', context: {}, audio: LOW },
+    { name: 'echo cancellation on', context: {}, audio: { ...LOW, echoCancellation: true } },
+    { name: 'noise suppression on', context: {}, audio: { ...LOW, noiseSuppression: true } },
+  ];
+  const CLICKS = 12;
+  const SPACING = 1;
+  const RECORDER = `registerProcessor('rec', class extends AudioWorkletProcessor {
+    process([input]) {
+      if (input[0]) this.port.postMessage({ frame: currentFrame, data: input[0].slice(0) });
+      return true;
+    }
+  })`;
+
+  const log = (line) => (document.getElementById('log').textContent += line + '\n');
+  const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+
+  // 20 ms Hann-windowed sweep, 1 to 6 kHz: a sharp correlation peak even when played quietly.
+  function sweep(rate) {
+    const out = new Float32Array(Math.round(rate * 0.02));
+    for (let i = 0; i < out.length; i++) {
+      const t = i / rate;
+      const window = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (out.length - 1));
+      out[i] = window * Math.sin(2 * Math.PI * (1000 * t + (5000 / (2 * 0.02)) * t * t));
+    }
+    return out;
+  }
+
+  // Lag and strength of the best match of `template` in `signal`.
+  function find(signal, template) {
+    let peak = 0;
+    let lag = -1;
+    for (let i = 0; i < signal.length - template.length; i++) {
+      let dot = 0;
+      for (let j = 0; j < template.length; j++) dot += signal[i + j] * template[j];
+      if (Math.abs(dot) > peak) {
+        peak = Math.abs(dot);
+        lag = i;
+      }
+    }
+    return { lag, peak };
+  }
+
+  async function measure(setup, level) {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: setup.audio });
+    const context = new AudioContext(setup.context);
+    try {
+      await context.resume();
+      // A data: URL, because a page opened from disk may not load a blob: module.
+      await context.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(RECORDER)}`);
+      const recorder = new AudioWorkletNode(context, 'rec', { numberOfOutputs: 0 });
+      const blocks = [];
+      recorder.port.onmessage = (event) => blocks.push(event.data);
+      context.createMediaStreamSource(stream).connect(recorder);
+
+      const rate = context.sampleRate;
+      const template = sweep(rate);
+      const buffer = context.createBuffer(1, template.length, rate);
+      buffer.copyToChannel(template, 0);
+      const gain = context.createGain();
+      gain.gain.value = level;
+      gain.connect(context.destination);
+
+      const first = context.currentTime + 1;
+      const starts = Array.from({ length: CLICKS }, (_, i) => first + i * SPACING);
+      for (const at of starts) {
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(gain);
+        source.start(at);
+      }
+      await sleep((1 + CLICKS * SPACING) * 1000);
+
+      const signal = new Float32Array(Math.ceil((starts.at(-1) + SPACING) * rate));
+      for (const { frame, data } of blocks) {
+        if (frame + data.length <= signal.length) signal.set(data, frame);
+      }
+      const delays = [];
+      for (const at of starts) {
+        const from = Math.round(at * rate);
+        const { lag, peak } = find(signal.subarray(from, from + Math.round(0.6 * rate)), template);
+        // The stretch just before the sweep cannot contain it: it is this room's noise floor.
+        const floor = find(signal.subarray(from - Math.round(0.3 * rate), from), template).peak;
+        if (peak > 3 * floor) delays.push((lag / rate) * 1000);
+      }
+      const settings = stream.getAudioTracks()[0].getSettings();
+      return {
+        setup: setup.name,
+        mic: stream.getAudioTracks()[0].label,
+        heard: `${delays.length}/${CLICKS}`,
+        delayMs: delays.length ? Math.round(median(delays)) : null,
+        each: delays.map((d) => Math.round(d)),
+        reportedMs: {
+          mic: Math.round((settings.latency ?? 0) * 1000),
+          contextBase: Math.round((context.baseLatency ?? 0) * 1000),
+          contextOutput: Math.round((context.outputLatency ?? 0) * 1000),
+        },
+        applied: {
+          echoCancellation: settings.echoCancellation,
+          noiseSuppression: settings.noiseSuppression,
+          autoGainControl: settings.autoGainControl,
+        },
+      };
+    } finally {
+      for (const track of stream.getTracks()) track.stop();
+      await context.close();
+    }
+  }
+
+  async function run(level = Number(document.getElementById('level').value)) {
+    log(`${navigator.userAgent}\nsupported: ${Object.keys(navigator.mediaDevices.getSupportedConstraints()).join(', ')}\n`);
+    const results = [];
+    for (const setup of SETUPS) {
+      log(`measuring ${setup.name}…`);
+      try {
+        const result = await measure(setup, level);
+        results.push(result);
+        log(JSON.stringify(result));
+      } catch (error) {
+        log(`${setup.name}: ${error}`);
+      }
+    }
+    log('\ndone. A setup with echo cancellation should hear few or no sweeps: it removes them.');
+    return results;
+  }
+
+  document.getElementById('run').onclick = () => void run();
+</script>

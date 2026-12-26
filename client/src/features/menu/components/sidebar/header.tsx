@@ -2,9 +2,12 @@ import logoUrl from '@/assets/images/logo.png';
 import { RemoteConnect } from '@/features/remote/remote-connect';
 import { SidebarHeader } from '@/shared/components/ui/sidebar';
 
+import { MonitorToggle } from './monitor-toggle';
 import { ThemeToggle } from './theme-toggle';
 
 type HeaderProps = {
+  monitorIndex: number;
+  registerMonitorCallback: (callback: (() => void) | null) => void;
   remoteIndex: number;
   registerRemoteCallback: (callback: (() => void) | null) => void;
   themeIndex: number;
@@ -12,6 +15,8 @@ type HeaderProps = {
 };
 
 export const Header = ({
+  monitorIndex,
+  registerMonitorCallback,
   remoteIndex,
   registerRemoteCallback,
   themeIndex,
@@ -20,6 +25,12 @@ export const Header = ({
   <SidebarHeader>
     <div className="relative flex w-full items-center justify-center pb-2">
       <img src={logoUrl} className="w-5/6" alt="Nightingale" />
+      <div className="absolute left-1 top-0">
+        <MonitorToggle
+          focusedSidebarIndex={monitorIndex}
+          registerCallback={registerMonitorCallback}
+        />
+      </div>
       <div className="absolute right-1 top-0 flex items-center gap-0.5">
         <RemoteConnect
           focusedSidebarIndex={remoteIndex}

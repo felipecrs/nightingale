@@ -398,8 +398,40 @@ fn find_device(preferred: Option<&str>) -> Result<ResolvedInputDevice, String> {
     })
 }
 
+/// Capture ids belong to the window that opened them, so one window never
+/// replaces or stops another's.
+fn window_capture_id(window: &str, capture_id: &str) -> String {
+    format!("{window}/{capture_id}")
+}
+
+/// A closed window runs no cleanup of its own, so its captures are stopped here.
+pub(crate) fn stop_window_captures(window: &str) {
+    let _guard = MIC_OP_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+    let prefix = window_capture_id(window, "");
+    let capture_ids: Vec<String> = MIC_CAPTURES
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .values()
+        .flat_map(|capture| {
+            capture
+                .targets
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .keys()
+                .filter(|id| id.starts_with(&prefix))
+                .cloned()
+                .collect::<Vec<_>>()
+        })
+        .collect();
+
+    for capture_id in capture_ids {
+        stop_internal(&capture_id);
+    }
+}
+
 #[tauri::command]
 pub(crate) fn start_mic_capture(
+    window: tauri::Window,
     capture_id: String,
     preferred: Option<String>,
     options: Option<MicCaptureOptions>,
@@ -409,6 +441,7 @@ pub(crate) fn start_mic_capture(
     if capture_id.is_empty() {
         return Err("capture ID cannot be empty".to_string());
     }
+    let capture_id = window_capture_id(window.label(), &capture_id);
     stop_internal(&capture_id);
 
     let next_options = options.unwrap_or_default();
@@ -653,6 +686,8 @@ fn try_build_output_stream(
             position += sample_rate_ratio;
             while position >= 1.0 {
                 current = next;
+                // shortcut: nothing keeps the backlog small, so a clock difference between the mic
+                // and the speakers can grow the monitor's delay to about `AUDIO_QUEUE_CAP` samples.
                 if buffered.is_empty() {
                     if let Ok(mut queue) = audio_shared.try_lock() {
                         buffered.extend(queue.drain(..));
@@ -860,7 +895,8 @@ fn run_mic_loop(
 }
 
 #[tauri::command]
-pub(crate) fn set_mic_monitoring(capture_id: String, enabled: bool) {
+pub(crate) fn set_mic_monitoring(window: tauri::Window, capture_id: String, enabled: bool) {
+    let capture_id = window_capture_id(window.label(), &capture_id);
     let _guard = MIC_OP_LOCK.lock().unwrap_or_else(|p| p.into_inner());
     let captures = MIC_CAPTURES
         .lock()
@@ -893,7 +929,8 @@ pub(crate) fn set_mic_monitoring(capture_id: String, enabled: bool) {
 }
 
 #[tauri::command]
-pub(crate) fn stop_mic_capture(capture_id: String) {
+pub(crate) fn stop_mic_capture(window: tauri::Window, capture_id: String) {
+    let capture_id = window_capture_id(window.label(), &capture_id);
     let _guard = MIC_OP_LOCK.lock().unwrap_or_else(|p| p.into_inner());
     stop_internal(&capture_id);
 }
