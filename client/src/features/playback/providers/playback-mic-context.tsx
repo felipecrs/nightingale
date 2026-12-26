@@ -13,13 +13,13 @@ import { toast } from 'sonner';
 import type { PlaybackPlayer } from '@/bridge/playback-session';
 import { useMicCapture, useMicPitch } from '@/features/microphone/hooks/use-mic-pitch';
 import { useMicReactive, type MicReactiveRef } from '@/features/microphone/hooks/use-mic-reactive';
+import { micLatencyKey, micLatencySec } from '@/features/microphone/lib/mic-latency';
 import { useMicDevices, type MicDevice } from '@/features/microphone/queries/use-mic-devices';
 import {
   usePitchScoring,
   type PitchScoringSource,
 } from '@/features/playback/hooks/use-pitch-scoring';
 import { usePlaybackConfigPersist } from '@/features/playback/hooks/use-playback-config-persist';
-import { DEFAULT_MIC_LATENCY_COMPENSATION_SEC } from '@/features/playback/lib/pitch/constants';
 import type { PitchSeries } from '@/features/playback/lib/pitch/state';
 import { t } from '@/i18n';
 import { defaultPlayerColor, type PlayerColor } from '@/shared/player-colors';
@@ -95,7 +95,7 @@ type PlayerMicInput = {
   pitchEnabled: boolean;
   emitAudio: boolean;
   source: PitchScoringSource;
-  latencySec: number;
+  latencyFor: (deviceName: string | null) => number;
 };
 
 type CaptureSettings = {
@@ -103,9 +103,6 @@ type CaptureSettings = {
   pitchEnabled: boolean;
   emitAudio: boolean;
 };
-
-const latencyCompensation = (config: AppConfig | null): number =>
-  config?.mic_latency_compensation_sec ?? DEFAULT_MIC_LATENCY_COMPENSATION_SEC;
 
 const combineMultiChannel = (config: AppConfig | null, multiplayer: boolean): boolean =>
   multiplayer
@@ -177,12 +174,16 @@ function usePlayerMic({
   pitchEnabled,
   emitAudio,
   source,
-  latencySec,
+  latencyFor,
 }: PlayerMicInput): InternalPlayerMicState {
   const shouldCapture = captureEnabled && player.present;
   const shouldTrackPitch = pitchEnabled && player.present;
   const captureOptions = useMemo(() => ({ emit_audio: emitAudio }), [emitAudio]);
-  const { active: micCaptureActive, error: micCaptureError } = useMicCapture({
+  const {
+    active: micCaptureActive,
+    error: micCaptureError,
+    deviceName,
+  } = useMicCapture({
     captureId: player.id,
     deviceId: player.microphoneId,
     enabled: shouldCapture,
@@ -196,7 +197,7 @@ function usePlayerMic({
   const { series, score } = usePitchScoring(
     { ...source, isReady: source.isReady && player.present },
     latestPitch,
-    latencySec,
+    latencyFor(deviceName),
   );
   const micReady = micCaptureActive && micPitchActive;
 
@@ -305,12 +306,13 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
     [duration, getScoringBuffer, isReady, subscribe],
   );
   const configs = playerConfigs(sessionPlayers, selectedMicId);
-  const latencySec = latencyCompensation(config);
+  const latencyFor = (deviceName: string | null) =>
+    micLatencySec(config, deviceName === null ? null : micLatencyKey(deviceName, micDevices));
   const playerInput = (index: number): PlayerMicInput => ({
     player: playerAt(configs, index),
     ...settings,
     source,
-    latencySec,
+    latencyFor,
   });
   const slotOne = usePlayerMic(playerInput(0));
   const slotTwo = usePlayerMic(playerInput(1));

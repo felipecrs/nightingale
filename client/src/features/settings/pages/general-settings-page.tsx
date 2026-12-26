@@ -19,6 +19,7 @@ import {
   SettingsSelect,
 } from '@/features/settings/components/settings-controls';
 import { SettingsPageShell } from '@/features/settings/components/settings-page-shell';
+import { useMicLatency } from '@/features/settings/hooks/use-mic-latency';
 import { useSettingsNavigation } from '@/features/settings/hooks/use-settings-navigation';
 import { LANGUAGE_OPTIONS, t, useTranslation } from '@/i18n';
 import { Button } from '@/shared/components/ui/button';
@@ -40,7 +41,6 @@ const generalSettings = (config: AppConfig | undefined) => {
       preferredMic: null,
       combineMultiChannel: true,
       micMonitorGain: DEFAULTS.mic_monitor_gain,
-      micLatency: DEFAULTS.mic_latency_compensation_sec,
     };
   }
 
@@ -49,7 +49,6 @@ const generalSettings = (config: AppConfig | undefined) => {
     preferredMic: config.preferred_mic,
     combineMultiChannel: config.combine_multi_channel ?? true,
     micMonitorGain: config.mic_monitor_gain ?? DEFAULTS.mic_monitor_gain,
-    micLatency: config.mic_latency_compensation_sec ?? DEFAULTS.mic_latency_compensation_sec,
   };
 };
 
@@ -65,8 +64,7 @@ export const GeneralSettingsPage = () => {
   const [isFullScreen, setIsFullScreen] = useState<boolean | null | undefined>(general.fullscreen);
   const [micMonitorGainInput, setMicMonitorGain] = useState<number | null>(null);
   const micMonitorGain = micMonitorGainInput ?? general.micMonitorGain;
-  const [micLatencySecInput, setMicLatencySec] = useState<number | null>(null);
-  const micLatencySec = micLatencySecInput ?? general.micLatency;
+  const micLatency = useMicLatency(config, general.preferredMic);
 
   const close = (): void => {
     void navigate('/');
@@ -83,11 +81,6 @@ export const GeneralSettingsPage = () => {
   const updateMicMonitorGain = (gain: number) => {
     setMicMonitorGain(gain);
     mutate({ mic_monitor_gain: gain });
-  };
-
-  const updateMicLatency = (latencySec: number) => {
-    setMicLatencySec(latencySec);
-    mutate({ mic_latency_compensation_sec: latencySec });
   };
 
   const updateLanguage = (language: string) => {
@@ -119,7 +112,9 @@ export const GeneralSettingsPage = () => {
       }
       if (segment === NAV.general.micLatency) {
         const delta = direction === 'right' ? MIC_LATENCY_STEP : -MIC_LATENCY_STEP;
-        updateMicLatency(Math.min(MIC_LATENCY_MAX, Math.max(0, micLatencySec + delta)));
+        if (!micLatency.loading) {
+          micLatency.save(Math.min(MIC_LATENCY_MAX, Math.max(0, micLatency.latencySec + delta)));
+        }
         return true;
       }
       return false;
@@ -182,11 +177,10 @@ export const GeneralSettingsPage = () => {
           savedMicId={general.preferredMic}
           combineMultiChannel={general.combineMultiChannel}
           monitorGain={micMonitorGain}
-          latencySec={micLatencySec}
+          latency={micLatency}
           getFocusClassName={getFocusClassName}
           onMultiChannelAvailabilityChange={setHasMultiChannelInput}
           onMonitorGainChange={updateMicMonitorGain}
-          onLatencyChange={updateMicLatency}
         />
       </FieldGroup>
     </SettingsPageShell>

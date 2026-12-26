@@ -34,6 +34,11 @@ export type AppConfig = {
   mic_monitoring: boolean | null;
   mic_monitor_gain: number | null;
   mic_latency_compensation_sec: number | null;
+  /**
+   * Latency compensation per microphone, keyed by the name the capture
+   * reports. Mics without an entry use `mic_latency_compensation_sec`.
+   */
+  mic_latency_by_device: { [key in string]: number } | null;
   combine_multi_channel: boolean | null;
   multiplayer_combine_multi_channel: boolean | null;
   preferred_mic: string | null;

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { useMicDevicesQuery, type MicDevice } from '@/features/microphone/queries/use-mic-devices';
+import type { MicLatency } from '@/features/settings/hooks/use-mic-latency';
 import { t } from '@/i18n';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
@@ -21,11 +22,10 @@ type MicrophoneSettingsProps = {
   savedMicId: string | null;
   combineMultiChannel: boolean;
   monitorGain: number;
-  latencySec: number;
+  latency: MicLatency;
   getFocusClassName: (segment: number, slot?: number) => string;
   onMultiChannelAvailabilityChange: (available: boolean) => void;
   onMonitorGainChange: (gain: number) => void;
-  onLatencyChange: (latencySec: number) => void;
 };
 
 const microphoneOptions = (devices: MicDevice[], preferred: string | null) => {
@@ -88,11 +88,10 @@ export function MicrophoneSettings({
   savedMicId,
   combineMultiChannel,
   monitorGain,
-  latencySec,
+  latency,
   getFocusClassName,
   onMultiChannelAvailabilityChange,
   onMonitorGainChange,
-  onLatencyChange,
 }: MicrophoneSettingsProps) {
   const { mutate } = useConfigMutation();
   const micDevicesQuery = useMicDevicesQuery(undefined, true, combineMultiChannel);
@@ -165,13 +164,13 @@ export function MicrophoneSettings({
       </Field>
 
       <MicLatencyField
+        key={preferredMic ?? DEFAULT_MIC_ID}
         selectedMicId={preferredMic}
-        latencySec={latencySec}
+        latency={latency}
         disabled={micTestBusy}
         sliderClassName={getFocusClassName(NAV.general.micLatency, 0)}
         buttonClassName={getFocusClassName(NAV.general.micLatency, 1)}
         onMeasuringChange={setLatencyMeasuring}
-        onLatencyChange={onLatencyChange}
       />
 
       <MicTestField

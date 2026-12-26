@@ -40,7 +40,9 @@ In multiplayer, microphones are assigned during player setup. Each singer needs 
 
 ## Latency Calibration
 
-Use **Settings → General → Mic latency** to compensate for speaker-to-microphone delay. The test plays a short beep, listens for it through the selected microphone, and saves `mic_latency_compensation_sec`. You can also adjust the value manually if your room or audio device needs extra tuning.
+Use **Settings → General → Mic latency** to compensate for speaker-to-microphone delay. Each microphone keeps its own delay, so switching from a USB mic to a Bluetooth controller switches the delay with it, and multiplayer scores every singer with their own mic's value.
+
+The test plays five short beeps, listens for them through the selected microphone, and saves the median delay for that mic. It shows each run and how far apart they were. You can also adjust the value with the slider. A mic that has not been measured uses the shared `mic_latency_compensation_sec`. Delays are saved on the server by microphone name, so browsers that report the same name share one delay.
 
 ## Per-Song Scoreboards
 

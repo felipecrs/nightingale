@@ -172,6 +172,7 @@ export const DEFAULTS = {
   batch_size: 8,
   mic_monitor_gain: 0.65,
   mic_latency_compensation_sec: DEFAULT_MIC_LATENCY_COMPENSATION_SEC,
+  mic_latency_by_device: null,
   combine_multi_channel: true,
   multiplayer_combine_multi_channel: true,
   auto_analyze: false,
@@ -197,6 +198,7 @@ export const DEFAULTS = {
   | 'batch_size'
   | 'mic_monitor_gain'
   | 'mic_latency_compensation_sec'
+  | 'mic_latency_by_device'
   | 'combine_multi_channel'
   | 'multiplayer_combine_multi_channel'
   | 'auto_analyze'

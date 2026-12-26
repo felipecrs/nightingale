@@ -27,6 +27,7 @@ below.
 
 ### Features
 
+- Each microphone now keeps its own latency compensation, so scoring stays aligned when you switch mics or sing in multiplayer with different ones. The latency test plays five beeps, shows how much the runs differ, and saves the middle value; settings tells you when a mic has not been measured.
 - Analyzing songs is faster on Linux and Windows computers with an Intel processor and no NVIDIA card: separating vocals with the default Karaoke model takes about half the time. The first analysis takes a couple of minutes longer while the model is prepared. Existing installs need to re-run setup to get it.
 - Library filters now live behind a filter button that opens a side panel, with a new Language filter so you can show only songs in a specific language, including USDX songs whose language is stored by name.
 - Fine-tune lyric timing on a new editor page: drag lines and words on a zoomable timeline, link or detach their boundaries, preview with the same lyrics view as playback, and save in place.
