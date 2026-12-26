@@ -15,6 +15,17 @@ export type MicDevice = {
 const MIC_DEVICE_CACHE_MS = 60_000;
 const EMPTY_MIC_DEVICES: MicDevice[] = [];
 
+const withoutChannel = (id: string | null) => id?.split('#channel=')[0];
+
+/**
+ * The device a saved preference names: an ID, or a name saved by older versions.
+ * The same device still counts after its channels are combined or split.
+ */
+export const findMicDevice = (devices: readonly MicDevice[], saved: string | null) =>
+  devices.find(
+    (device) => device.deviceId === saved || device.name === saved || device.label === saved,
+  ) ?? devices.find((device) => withoutChannel(device.deviceId) === withoutChannel(saved));
+
 const browserMediaDevices = (): MediaDevices | undefined => {
   if (typeof navigator === 'undefined') {
     return undefined;
