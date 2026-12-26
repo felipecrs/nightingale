@@ -286,11 +286,6 @@ pub struct AppConfig {
     pub playback_mode: Option<String>,
     pub dark_mode: Option<bool>,
     pub mic_active: Option<bool>,
-    /// `serde(alias = "mic_mirroring")` keeps configs written by builds that
-    /// called this feature "mic mirroring" loading without a manual migration;
-    /// the next `save` rewrites them under the new name.
-    #[serde(alias = "mic_mirroring")]
-    pub mic_monitoring: Option<bool>,
     #[serde(alias = "mic_mirror_gain")]
     pub mic_monitor_gain: Option<f64>,
     /// Web monitor volume per microphone, keyed by device name. Mics without
@@ -387,7 +382,6 @@ impl Default for AppConfig {
             playback_mode: None,
             dark_mode: None,
             mic_active: None,
-            mic_monitoring: None,
             mic_monitor_gain: None,
             mic_monitor_gains: None,
             mic_monitor_reverb: None,

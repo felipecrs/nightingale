@@ -1,4 +1,4 @@
-import { useSetAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import {
   createContext,
   useCallback,
@@ -12,7 +12,7 @@ import {
 import { toast } from 'sonner';
 
 import type { PlaybackPlayer } from '@/bridge/playback-session';
-import { sessionMicsAtom } from '@/features/microphone/atoms/mic-monitor';
+import { micMonitoringAtom, sessionMicsAtom } from '@/features/microphone/atoms/mic-monitor';
 import { useMicCapture, useMicPitch } from '@/features/microphone/hooks/use-mic-pitch';
 import { useMicReactive, type MicReactiveRef } from '@/features/microphone/hooks/use-mic-reactive';
 import { micLatencyKey, micLatencySec } from '@/features/microphone/lib/mic-latency';
@@ -288,7 +288,7 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
   const persistConfig = usePlaybackConfigPersist(config);
   const multiplayer = sessionPlayers.length > 0;
   const [micUserEnabled, setMicUserEnabled] = useState(config?.mic_active ?? true);
-  const micMonitorUserEnabled = config?.mic_monitoring ?? false;
+  const [micMonitorUserEnabled, setMicMonitoring] = useAtom(micMonitoringAtom);
   usePublishSessionMics(sessionPlayers);
   const [selectedMicId, setSelectedMicId] = useState<string | null>(config?.preferred_mic ?? null);
   const micDevices = useMicDevices(undefined, combineMultiChannel(config, multiplayer));
@@ -348,12 +348,11 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
     }
     const next = !micUserEnabled;
     setMicUserEnabled(next);
-    persistConfig(
-      !next && micMonitorUserEnabled
-        ? { mic_active: false, mic_monitoring: false }
-        : { mic_active: next },
-    );
-  }, [micMonitorUserEnabled, micUserEnabled, multiplayer, persistConfig]);
+    persistConfig({ mic_active: next });
+    if (!next) {
+      setMicMonitoring(false);
+    }
+  }, [micUserEnabled, multiplayer, persistConfig, setMicMonitoring]);
 
   const selectMic = useCallback(
     (deviceId: string) => {
@@ -377,14 +376,12 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
 
   const handleToggleMicMonitor = useCallback(() => {
     const next = !micMonitorUserEnabled;
-    // One write: a second one would start from the config without the first.
+    setMicMonitoring(next);
     if (!multiplayer && next && !micUserEnabled) {
       setMicUserEnabled(true);
-      persistConfig({ mic_monitoring: next, mic_active: true });
-    } else {
-      persistConfig({ mic_monitoring: next });
+      persistConfig({ mic_active: true });
     }
-  }, [micMonitorUserEnabled, micUserEnabled, multiplayer, persistConfig]);
+  }, [micMonitorUserEnabled, micUserEnabled, multiplayer, persistConfig, setMicMonitoring]);
 
   const stateValue = useMemo(
     () =>

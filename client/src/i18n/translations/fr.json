@@ -603,7 +603,7 @@
   "settings.micMonitor.applied": "En cours : annulation d'écho {{value1}}, réduction du bruit {{value2}}",
   "settings.micMonitor.echoCancellation": "Annulation d'écho",
   "settings.micMonitor.hearYourself": "S'entendre",
-  "settings.micMonitor.hearYourselfDescription": "Reste actif dans les menus et entre les chansons. Éloignez le micro des enceintes.",
+  "settings.micMonitor.hearYourselfDescription": "Chaque appareil a son propre interrupteur. Il reste activé dans les menus et entre les chansons. Éloignez le micro des enceintes.",
   "settings.micMonitor.micVolumes": "Volume par micro",
   "settings.micMonitor.micVolumesDescription": "Modifier le volume ci-dessus réinitialise ces réglages.",
   "settings.micMonitor.noiseSuppression": "Réduction du bruit",

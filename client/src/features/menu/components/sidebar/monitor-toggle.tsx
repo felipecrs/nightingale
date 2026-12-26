@@ -1,13 +1,13 @@
+import { useAtom } from 'jotai';
 import { MicOffIcon, MicVocalIcon } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
 
 import { canCaptureMic } from '@/bridge/microphone';
 import { useMenuFocus } from '@/features/menu/providers/menu-focus-context';
+import { micMonitoringAtom } from '@/features/microphone/atoms/mic-monitor';
 import { t } from '@/i18n';
 import { Button } from '@/shared/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
-import { useConfig } from '@/shared/config/use-config';
-import { useConfigMutation } from '@/shared/config/use-config-mutation';
 import { cn } from '@/shared/utils/cn';
 
 type MonitorToggleProps = {
@@ -17,16 +17,14 @@ type MonitorToggleProps = {
 
 export const MonitorToggle = ({ focusedSidebarIndex, registerCallback }: MonitorToggleProps) => {
   const { focus } = useMenuFocus();
-  const { data: config } = useConfig();
-  const { mutate } = useConfigMutation();
-  const on = config?.mic_monitoring === true;
+  const [on, setOn] = useAtom(micMonitoringAtom);
   // The name stays put; aria-pressed, the icon and the colour carry the state.
   const label = t('settings.micMonitor.playMyMic');
   const Icon = on ? MicVocalIcon : MicOffIcon;
 
   const handleToggle = useCallback(() => {
-    mutate({ mic_monitoring: !on });
-  }, [mutate, on]);
+    setOn(!on);
+  }, [on, setOn]);
 
   useEffect(() => {
     registerCallback(handleToggle);
