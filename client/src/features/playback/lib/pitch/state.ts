@@ -14,6 +14,12 @@ export type ReferencePitchTrack = {
   octaveAnchorSemitone: number | null;
 };
 
+export type MicPitchReading = {
+  hz: number;
+  /** When the middle of the analysed audio reached the app, on the `performance.now()` clock. */
+  heardAtMs: number;
+};
+
 export type PitchSeries = {
   refPitches: (number | null)[];
   userPitches: (number | null)[];
