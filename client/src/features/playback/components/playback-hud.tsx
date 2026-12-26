@@ -95,7 +95,7 @@ function MicSetting({
   shortcut,
 }: {
   devices: readonly MicDevice[];
-  selected: string | undefined;
+  selected: string;
   summary: string;
   expanded: boolean;
   onSelect: (value: string) => void;
@@ -304,7 +304,7 @@ function SettingsInfo({
       {!multiplayer && (
         <MicSetting
           devices={devices}
-          selected={micUserEnabled ? (selectedMicId ?? undefined) : OFF_MIC}
+          selected={micUserEnabled ? (selectedMicId ?? '') : OFF_MIC}
           summary={micUserEnabled ? micName : t('common.states.off')}
           expanded={expanded}
           onSelect={changeMic}

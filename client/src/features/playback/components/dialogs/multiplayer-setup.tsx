@@ -7,7 +7,11 @@ import type { PlaybackPlayer } from '@/bridge/playback-session';
 import { loadRemoteMicrophones } from '@/bridge/playback-status';
 import { playbackPlayersSchema, type RemoteMicrophone } from '@/bridge/schemas';
 import { useDialogNav } from '@/features/menu/hooks/use-dialog-nav';
-import { useMicDevicesQuery, type MicDevice } from '@/features/microphone/queries/use-mic-devices';
+import {
+  findMicDevice,
+  useMicDevicesQuery,
+  type MicDevice,
+} from '@/features/microphone/queries/use-mic-devices';
 import { multiplayerPlayersAtom } from '@/features/playback/atoms/multiplayer-players';
 import { useProfiles } from '@/features/profiles/queries/use-profiles';
 import { t } from '@/i18n';
@@ -93,12 +97,7 @@ function orderedMicrophoneIds(
   microphones: readonly MicDevice[],
   preferred: string | null,
 ): string[] {
-  const preferredDevice = microphones.find(
-    (microphone) =>
-      microphone.deviceId === preferred ||
-      microphone.name === preferred ||
-      microphone.label === preferred,
-  );
+  const preferredDevice = findMicDevice(microphones, preferred);
   const ids = microphones.map((microphone) => microphone.deviceId);
   if (preferredDevice === undefined) {
     return ids;
@@ -115,15 +114,22 @@ function initialPlayers(input: InitialPlayersInput): PlaybackPlayer[] {
 
   const availableProfiles = new Set(input.profiles);
   const usedMicrophones = new Set<string>();
-  return remembered.map((player, index) => {
-    const rememberedMicrophoneAvailable =
-      player.microphoneId !== '' && !usedMicrophones.has(player.microphoneId);
-    const microphoneId = rememberedMicrophoneAvailable
-      ? player.microphoneId
-      : (microphoneIds.find((id) => !usedMicrophones.has(id)) ?? '');
-    if (microphoneId !== '') {
-      usedMicrophones.add(microphoneId);
+  // Singers keep a remembered microphone that is still there before anyone else
+  // gets a free one. With no devices listed there is nothing to replace it with.
+  const kept = remembered.map(({ microphoneId }) => {
+    const keep =
+      microphoneId !== '' &&
+      !usedMicrophones.has(microphoneId) &&
+      (microphoneIds.length === 0 || microphoneIds.includes(microphoneId));
+    if (!keep) {
+      return null;
     }
+    usedMicrophones.add(microphoneId);
+    return microphoneId;
+  });
+  return remembered.map((player, index) => {
+    const microphoneId = kept[index] ?? microphoneIds.find((id) => !usedMicrophones.has(id)) ?? '';
+    usedMicrophones.add(microphoneId);
     return {
       id: `player-${index + 1}`,
       profile:
@@ -539,7 +545,12 @@ function useLineupMicrophones(
       error: host.isError,
     };
   }
-  return { devices: local.data, loading: local.isLoading, error: local.isError };
+  // The list is an empty placeholder until the devices have been enumerated.
+  return {
+    devices: local.data,
+    loading: local.isLoading || local.isPlaceholderData,
+    error: local.isError,
+  };
 }
 
 const lineupDefaults = (source: LineupSource): PlaybackPlayer[] =>
