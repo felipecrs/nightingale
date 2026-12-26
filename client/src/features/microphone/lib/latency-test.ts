@@ -6,7 +6,11 @@ import {
 import { t } from '@/i18n';
 
 const BASELINE_MS = 300;
-const TEST_TIMEOUT_MS = 2200;
+const LATENCY_RUNS = 5;
+const MIN_HEARD_RUNS = 3;
+// Listen this long after each beep starts: past the largest compensation, and long enough for
+// one beep and its echo to die away before the next.
+const RUN_WINDOW_MS = 800;
 const BEEP_DELAY_MS = 120;
 const BEEP_FREQ_HZ = 1000;
 const BEEP_DURATION_SEC = 0.16;
@@ -55,6 +59,29 @@ async function createUnlockedAudioContext(): Promise<AudioContext> {
   return context;
 }
 
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => window.setTimeout(resolve, ms));
+
+export type MicLatencyMeasurement = {
+  /** The mic that was measured, which may not be the requested ID (default or stale). */
+  deviceName: string;
+  /** Delay of each beep in seconds, `null` where the mic didn't hear it. */
+  runs: (number | null)[];
+  medianSec: number;
+  /** Slowest minus fastest heard run. */
+  spreadSec: number;
+};
+
+function summarizeLatencyRuns(runs: readonly (number | null)[]) {
+  const heard = runs.filter((run) => run !== null).toSorted((a, b) => a - b);
+  if (heard.length < MIN_HEARD_RUNS) {
+    return null;
+  }
+  const middle = Math.floor(heard.length / 2);
+  const median = heard.length % 2 === 1 ? heard[middle] : (heard[middle - 1] + heard[middle]) / 2;
+  return { medianSec: clampLatency(median), spreadSec: heard[heard.length - 1] - heard[0] };
+}
+
 async function playBeep(context: AudioContext): Promise<number> {
   if (context.state !== 'running') {
     await context.resume();
@@ -78,91 +105,77 @@ async function playBeep(context: AudioContext): Promise<number> {
   return performance.now() + (startAt - context.currentTime) * 1000;
 }
 
-export async function measureMicLatencySec(
+type LevelTap = { onLevel: (level: number) => void };
+
+const ignoreLevel = (_level: number): void => {};
+
+/** Plays `remaining` beeps one after another and returns when the mic heard each. */
+async function timeBeeps(
+  context: AudioContext,
+  tap: LevelTap,
+  threshold: number,
+  remaining: number,
+): Promise<(number | null)[]> {
+  if (remaining === 0) {
+    return [];
+  }
+
+  tap.onLevel = ignoreLevel;
+  const beepStart = await playBeep(context);
+  let heard: number | null = null;
+  tap.onLevel = (level) => {
+    const now = performance.now();
+    if (heard === null && now >= beepStart && level >= threshold) {
+      heard = (now - beepStart) / 1000;
+    }
+  };
+  await sleep(beepStart - performance.now() + RUN_WINDOW_MS);
+  const run = heard;
+
+  return [run, ...(await timeBeeps(context, tap, threshold, remaining - 1))];
+}
+
+export async function measureMicLatency(
   deviceId: string | null,
   adapter: MicrophoneAdapter = microphoneAdapter,
-): Promise<number> {
+): Promise<MicLatencyMeasurement> {
   let stopListening = NOOP;
-  let beepWallStart = 0;
-  let baselineSum = 0;
-  let baselinePeak = 0;
-  let baselineCount = 0;
-  const startedAt = performance.now();
+  const tap: LevelTap = { onLevel: ignoreLevel };
   const context = await createUnlockedAudioContext();
 
   try {
-    await adapter.startCapture(CAPTURE_ID, deviceId, { emit_audio: false });
-
-    return await new Promise<number>((resolve, reject) => {
-      let done = false;
-      let threshold = 0.0005;
-
-      const finish = (fn: () => void) => {
-        if (done) {
-          return;
-        }
-        done = true;
-        stopListening();
-        void adapter.stopCapture(CAPTURE_ID).catch(() => {});
-        void context.close().catch(() => {});
-        fn();
-      };
-
-      const timer = window.setTimeout(() => {
-        finish(() => reject(new Error(t('settings.microphone.latencyToneNotDetected'))));
-      }, TEST_TIMEOUT_MS);
-
-      adapter
-        .subscribe(CAPTURE_ID, (frame) => {
-          const now = performance.now();
-          const level = toneAmplitude(frame.samples, frame.sample_rate, BEEP_FREQ_HZ);
-
-          if (!beepWallStart) {
-            baselineSum += level;
-            baselinePeak = Math.max(baselinePeak, level);
-            baselineCount += 1;
-            return;
-          }
-
-          if (now < beepWallStart) {
-            return;
-          }
-
-          if (level >= threshold) {
-            window.clearTimeout(timer);
-            finish(() => resolve(clampLatency((now - beepWallStart) / 1000)));
-          }
-        })
-        .then((stop) => {
-          stopListening = stop;
-          return undefined;
-        })
-        .catch((error: unknown) => {
-          window.clearTimeout(timer);
-          finish(() => reject(error));
-        });
-
-      window.setTimeout(
-        () => {
-          const baseline = baselineCount > 0 ? baselineSum / baselineCount : 0;
-          threshold = Math.max(0.0005, baseline * 3, baselinePeak * 1.5);
-          playBeep(context)
-            .then((start) => {
-              beepWallStart = start;
-              return undefined;
-            })
-            .catch((error: unknown) => {
-              window.clearTimeout(timer);
-              finish(() => reject(error));
-            });
-        },
-        Math.max(0, BASELINE_MS - (performance.now() - startedAt)),
-      );
+    const deviceName = await adapter.startCapture(CAPTURE_ID, deviceId, { emit_audio: false });
+    stopListening = await adapter.subscribe(CAPTURE_ID, (frame) => {
+      tap.onLevel(toneAmplitude(frame.samples, frame.sample_rate, BEEP_FREQ_HZ));
     });
-  } catch (error) {
+
+    // How loud the room already is at the beep's frequency sets what counts as hearing it.
+    let sum = 0;
+    let peak = 0;
+    let count = 0;
+    tap.onLevel = (level) => {
+      sum += level;
+      peak = Math.max(peak, level);
+      count += 1;
+    };
+    await sleep(BASELINE_MS);
+    const threshold = Math.max(0.0005, (count > 0 ? sum / count : 0) * 3, peak * 1.5);
+
+    const runs = await timeBeeps(context, tap, threshold, LATENCY_RUNS);
+
+    const summary = summarizeLatencyRuns(runs);
+    if (summary === null) {
+      throw new Error(
+        t('settings.microphone.latencyToneNotDetected', {
+          value1: runs.filter((run) => run !== null).length,
+          value2: LATENCY_RUNS,
+        }),
+      );
+    }
+    return { deviceName, runs, ...summary };
+  } finally {
     stopListening();
     await adapter.stopCapture(CAPTURE_ID).catch(() => {});
     await context.close().catch(() => {});
-    throw error;
   }
 }

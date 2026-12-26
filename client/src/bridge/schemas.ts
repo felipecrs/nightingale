@@ -163,6 +163,7 @@ export const appConfigSchema: z.ZodType<AppConfig> = z.object({
   mic_echo_cancellation: nullableBoolean,
   mic_noise_suppression: nullableBoolean,
   mic_latency_compensation_sec: nullableNumber,
+  mic_latency_by_device: z.record(z.string(), z.number()).nullable(),
   combine_multi_channel: nullableBoolean,
   multiplayer_combine_multi_channel: nullableBoolean,
   preferred_mic: nullableString,

@@ -79,6 +79,8 @@ export function useMicCapture(
 ) {
   const [active, setActive] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The mic actually opened, which may not be `deviceId` (default or stale ID).
+  const [deviceName, setDeviceName] = useState<string | null>(null);
 
   useEffect(() => {
     if (!enabled) {
@@ -89,12 +91,13 @@ export function useMicCapture(
 
     const run = async () => {
       try {
-        await adapter.startCapture(captureId, deviceId, { emit_audio: false });
+        const name = await adapter.startCapture(captureId, deviceId, { emit_audio: false });
 
         if (cancelled) {
           return;
         }
 
+        setDeviceName(name);
         setActive(true);
         setError(null);
       } catch (e) {
@@ -112,6 +115,7 @@ export function useMicCapture(
     return () => {
       cancelled = true;
       setActive(false);
+      setDeviceName(null);
       void adapter.stopCapture(captureId).catch(() => {});
     };
   }, [adapter, captureId, deviceId, enabled]);
@@ -126,5 +130,9 @@ export function useMicCapture(
     });
   }, [active, adapter, captureId, enabled, options.emit_audio]);
 
-  return { active: enabled && active, error: enabled ? error : null };
+  return {
+    active: enabled && active,
+    error: enabled ? error : null,
+    deviceName: enabled ? deviceName : null,
+  };
 }

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { micMonitorPausedAtom } from '@/features/microphone/atoms/mic-monitor';
 import { useMicDevicesQuery, type MicDevice } from '@/features/microphone/queries/use-mic-devices';
+import type { MicLatency } from '@/features/settings/hooks/use-mic-latency';
 import type { useMicMonitorSettings } from '@/features/settings/hooks/use-mic-monitor-settings';
 import { t } from '@/i18n';
 import { Button } from '@/shared/components/ui/button';
@@ -24,10 +25,9 @@ type MicrophoneSettingsProps = {
   savedMicId: string | null;
   combineMultiChannel: boolean;
   monitor: ReturnType<typeof useMicMonitorSettings>;
-  latencySec: number;
+  latency: MicLatency;
   getFocusClassName: (segment: number, slot?: number) => string;
   onMultiChannelAvailabilityChange: (available: boolean) => void;
-  onLatencyChange: (latencySec: number) => void;
 };
 
 const microphoneOptions = (devices: MicDevice[], preferred: string | null) => {
@@ -90,10 +90,9 @@ export function MicrophoneSettings({
   savedMicId,
   combineMultiChannel,
   monitor,
-  latencySec,
+  latency,
   getFocusClassName,
   onMultiChannelAvailabilityChange,
-  onLatencyChange,
 }: MicrophoneSettingsProps) {
   const { mutate } = useConfigMutation();
   const micDevicesQuery = useMicDevicesQuery(undefined, true, combineMultiChannel);
@@ -151,8 +150,9 @@ export function MicrophoneSettings({
       <MicMonitorFields settings={monitor} getFocusClassName={getFocusClassName} />
 
       <MicLatencyField
+        key={preferredMic ?? DEFAULT_MIC_ID}
         selectedMicId={preferredMic}
-        latencySec={latencySec}
+        latency={latency}
         disabled={micTestBusy}
         sliderClassName={getFocusClassName(monitor.nav.micLatency, 0)}
         buttonClassName={getFocusClassName(monitor.nav.micLatency, 1)}
@@ -160,7 +160,6 @@ export function MicrophoneSettings({
           setLatencyMeasuring(measuring);
           setMonitorPaused(measuring);
         }}
-        onLatencyChange={onLatencyChange}
       />
 
       <MicTestField
