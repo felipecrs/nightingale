@@ -65,8 +65,12 @@ export function useMicMonitorSettings(
   const nav = getMicNav(MIC_EFFECTS_SUPPORTED, volumes.length);
 
   // The overall volume resets the per-mic ones, so it always does something.
-  const setGain = (value: number): void =>
-    save({ mic_monitor_gain: clamp(value, MIC_MONITOR_GAIN_MAX), mic_monitor_gains: null });
+  const setGain = (value: number): void => {
+    const next = clamp(value, MIC_MONITOR_GAIN_MAX);
+    if (next !== gain) {
+      save({ mic_monitor_gain: next, mic_monitor_gains: null });
+    }
+  };
   const setReverb = (value: number): void => save({ mic_monitor_reverb: clamp(value, 1) });
   const setMicGain = (name: string, value: number): void =>
     save({ mic_monitor_gains: { ...gains, [name]: clamp(value, MIC_MONITOR_GAIN_MAX) } });

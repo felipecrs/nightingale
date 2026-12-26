@@ -25,9 +25,9 @@ const reportError = (error: unknown): void => {
 
 /**
  * Two windows playing the same mic would double it, so one at a time holds the monitor.
- * A separate playback window takes it over and gives it back when it closes.
+ * A window that needs it takes it over, and the others queue to get it back.
  */
-function useMonitorOwner(enabled: boolean): boolean {
+function useMonitorOwner(enabled: boolean, takeOver: boolean): boolean {
   const [owned, setOwned] = useState(false);
 
   useEffect(() => {
@@ -51,7 +51,7 @@ function useMonitorOwner(enabled: boolean): boolean {
             return;
           }
           if (error instanceof DOMException && error.name === 'AbortError') {
-            // Stolen by the playback window: queue to get it back.
+            // Another window took it over: queue to get it back.
             setOwned(false);
             claim(false);
             return;
@@ -59,13 +59,13 @@ function useMonitorOwner(enabled: boolean): boolean {
           reportError(error);
         });
     };
-    claim(isSessionPlayback());
+    claim(takeOver);
 
     return () => {
       controller.abort();
       setOwned(false);
     };
-  }, [enabled]);
+  }, [enabled, takeOver]);
 
   return enabled && (owned || !HAS_WEB_LOCKS);
 }
@@ -127,8 +127,12 @@ function MonitoredMic({ deviceId }: { deviceId: string | null }) {
 export function MicMonitor() {
   const { data: config } = useConfig();
   const sessionMics = useAtomValue(sessionMicsAtom);
-  const paused = useAtomValue(micMonitorPausedAtom);
-  const owner = useMonitorOwner(config?.mic_monitoring === true && !paused && canCaptureMic());
+  // The delay test takes the monitor over and keeps it silent, so no other window plays.
+  const testing = useAtomValue(micMonitorPausedAtom);
+  const owner = useMonitorOwner(
+    config?.mic_monitoring === true && canCaptureMic(),
+    testing || isSessionPlayback(),
+  );
   const generation = useDeviceGeneration();
   useMicConfigSync(config);
 
@@ -140,7 +144,7 @@ export function MicMonitor() {
     [],
   );
 
-  if (!owner) {
+  if (!owner || testing) {
     return null;
   }
 

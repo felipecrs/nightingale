@@ -68,6 +68,7 @@ export function MicMonitorFields({ settings, getFocusClassName }: MicMonitorFiel
       {volumes.length > 0 ? (
         <Field>
           <Label>{t('settings.micMonitor.micVolumes')}</Label>
+          <Hint>{t('settings.micMonitor.micVolumesDescription')}</Hint>
           {volumes.map((mic, index) => (
             <fieldset key={mic.name} aria-label={mic.label} className="flex flex-col gap-1">
               <Hint>{`${mic.label} (${Math.round(mic.gain * 100)}%)`}</Hint>

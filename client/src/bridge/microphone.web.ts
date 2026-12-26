@@ -56,6 +56,8 @@ type ActiveCapture = {
   stream: MediaStream;
   channel: MonitorChannel | null;
   emitAudio: boolean;
+  /** The chosen mic is missing and the browser's default one was opened instead. */
+  substitute: boolean;
 };
 
 /** One context for every capture, so all monitored mics share the reverb and howl guard. */
@@ -296,7 +298,13 @@ const startCaptureInternal = async (
   release(captureId);
 
   const raw = captureId === RAW_CAPTURE_ID;
-  const deviceId = await findDeviceId(preferred);
+  const chosen = preferred !== null && preferred !== '';
+  let deviceId = await findDeviceId(preferred);
+  if (chosen && deviceId === undefined) {
+    // Without mic permission the browser hides IDs and names, so ask and look again.
+    await ensureMicrophoneAccess(navigator.mediaDevices);
+    deviceId = await findDeviceId(preferred);
+  }
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: audioConstraints(deviceId, raw),
   });
@@ -338,6 +346,7 @@ const startCaptureInternal = async (
     stream,
     channel: null,
     emitAudio: false,
+    substitute: chosen && deviceId === undefined,
   });
   setMonitoringInternal(captureId, options.emit_audio);
 
@@ -357,6 +366,10 @@ const setMonitoringInternal = (captureId: string, enabled: boolean): void => {
     return;
   }
 
+  if (enabled && active.substitute) {
+    // Another mic through the speakers could howl, so only the chosen one is played.
+    throw new Error(t('microphone.monitor.missing'));
+  }
   if (enabled) {
     const [track] = active.stream.getAudioTracks();
     active.channel = audio.bus.add(active.source, gainFor(track.label));
@@ -373,7 +386,13 @@ const restartCaptures = (): Promise<void> =>
     const reopen = [...activeCaptures].map(([captureId, { preferred, emitAudio }]) =>
       startCaptureInternal(captureId, preferred, { emit_audio: emitAudio }),
     );
-    await Promise.all(reopen);
+    // Wait for every mic even if one fails, or a later stop could run before a reopen lands.
+    const failed = (await Promise.allSettled(reopen)).find(
+      (result) => result.status === 'rejected',
+    );
+    if (failed) {
+      throw failed.reason;
+    }
   });
 
 /**
