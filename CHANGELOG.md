@@ -23,7 +23,7 @@ below.
 - Videos with embedded cover art now show it in the library instead of their first frame. For songs already in your library, use Refresh metadata.
 - The phone link QR code now shows in installed desktop builds instead of an empty white frame.
 - The phone queue page now reconnects after the phone locks or loses network and refreshes the queue and playback controls, so it no longer stays out of sync with the host.
-- Transcribed lyrics no longer pick up lines such as "No annotations or descriptions. Go.". Nightingale sent Whisper an English instruction, which Whisper treats as earlier text instead of obeying, so it could repeat it in any language. Analyze a song again to fix its lyrics.
+- Transcribed lyrics no longer pick up lines such as "No annotations or descriptions. Go." or rows of dots. Analyze a song again to fix its lyrics.
 
 ### Features
 
