@@ -38,7 +38,7 @@ const microphoneOptions = (devices: MicDevice[], preferred: string | null) => {
   if (preferred !== null && !options.some((option) => option.value === preferred)) {
     options.push({
       value: preferred,
-      label: t('settings.microphone.selected', { id: preferred }),
+      label: t('settings.microphone.selected'),
     });
   }
   return options;
