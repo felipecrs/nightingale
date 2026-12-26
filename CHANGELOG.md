@@ -20,6 +20,7 @@ below.
 - Analyzing a long song with the Karaoke separator on a slow CPU no longer fails after an hour with “Server crashed” while the vocals are still being separated, and the progress bar now moves during separation.
 - On NVIDIA GPUs under Linux, running out of GPU memory no longer makes the following songs fail with “CUDACachingAllocator”. PyTorch may now reserve more GPU memory.
 - Nightingale can connect to Jellyfin servers that have legacy authorization turned off, the default since Jellyfin 12. It now sends its client details in the standard `Authorization` header instead of only `X-Emby-Authorization`, which those servers ignore. A failed connection test or login on desktop also shows the error text instead of "undefined".
+- Videos with embedded cover art, such as an MP4's cover tag, now show it in the library instead of their first frame, which is often black. For songs already in your library, use Refresh metadata.
 - The phone link QR code now shows in installed desktop builds instead of an empty white frame.
 - The phone queue page now reconnects after the phone locks or loses network and refreshes the queue and playback controls, so it no longer stays out of sync with the host.
 - Transcribed lyrics no longer pick up lines such as "No annotations or descriptions. Go.". Nightingale sent Whisper an English instruction, which Whisper treats as earlier text instead of obeying, so it could repeat it in any language. Analyze a song again to fix its lyrics.
