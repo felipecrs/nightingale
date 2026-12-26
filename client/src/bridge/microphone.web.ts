@@ -388,7 +388,7 @@ const restartCaptures = (): Promise<void> =>
       startCaptureInternal(captureId, preferred, { emit_audio: emitAudio }),
     );
     // shortcut: a mic that fails to reopen stays closed until the song is paused or the
-    // monitor is switched off and on. Retry here if it happens in practice.
+    // monitor is switched off and on.
     // Wait for every mic even if one fails, or a later stop could run before a reopen lands.
     const failed = (await Promise.allSettled(reopen)).find(
       (result) => result.status === 'rejected',

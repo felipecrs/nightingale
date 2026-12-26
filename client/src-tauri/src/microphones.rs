@@ -686,9 +686,8 @@ fn try_build_output_stream(
             position += sample_rate_ratio;
             while position >= 1.0 {
                 current = next;
-                // shortcut: the backlog is never trimmed, so a clock difference between the mic
-                // and the speakers adds delay while the monitor stays on. Cap it once this can
-                // be measured on desktop hardware.
+                // shortcut: nothing keeps the backlog small, so a clock difference between the mic
+                // and the speakers can grow the monitor's delay to about `AUDIO_QUEUE_CAP` samples.
                 if buffered.is_empty() {
                     if let Ok(mut queue) = audio_shared.try_lock() {
                         buffered.extend(queue.drain(..));

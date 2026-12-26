@@ -328,7 +328,7 @@
   "menu.sidebar.themeToggle.lightMode": "浅色模式",
   "menu.sidebar.updateAvailable": "有可用更新",
   "microphone.monitor.failed": "无法播放你的麦克风：{{value1}}",
-  "microphone.monitor.howl": "检测到啸叫，已调低麦克风音量。请让麦克风远离音箱，然后关闭再打开“通过音箱播放我的麦克风”即可恢复音量。",
+  "microphone.monitor.howl": "检测到啸叫，已调低麦克风音量。请让麦克风远离音箱，然后关闭再打开监听即可恢复音量。",
   "microphone.monitor.missing": "所选麦克风未连接。",
   "playback.actions.backToMenu": "返回菜单",
   "playback.actions.exitPlayback": "退出播放",

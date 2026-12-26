@@ -2,8 +2,7 @@
  * Feedback howl detection on an `AnalyserNode` spectrum. A howl is close to one steady
  * sine; a voice spreads its energy over harmonics and its pitch moves.
  *
- * shortcut: a loud, pure whistle held perfectly still also trips it; compare against the
- * playing song if singers run into that.
+ * shortcut: a loud, pure whistle held perfectly still also trips it.
  */
 const MIN_HZ = 150;
 const MAX_HZ = 8000;
