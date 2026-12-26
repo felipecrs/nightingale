@@ -10,6 +10,7 @@
 # https://github.com/rzru/nightingale/pull/235
 # https://github.com/rzru/nightingale/pull/237
 # https://github.com/felipecrs/nightingale/commit/0df7482 (no upstream pull request yet)
+# https://github.com/felipecrs/nightingale/commit/f7df594 (no upstream pull request yet)
 name: Docker
 
 on:
