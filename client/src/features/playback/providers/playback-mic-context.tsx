@@ -15,7 +15,11 @@ import type { PlaybackPlayer } from '@/bridge/playback-session';
 import { sessionMicsAtom } from '@/features/microphone/atoms/mic-monitor';
 import { useMicCapture, useMicPitch } from '@/features/microphone/hooks/use-mic-pitch';
 import { useMicReactive, type MicReactiveRef } from '@/features/microphone/hooks/use-mic-reactive';
-import { useMicDevices, type MicDevice } from '@/features/microphone/queries/use-mic-devices';
+import {
+  findMicDevice,
+  useMicDevices,
+  type MicDevice,
+} from '@/features/microphone/queries/use-mic-devices';
 import {
   usePitchScoring,
   type PitchScoringSource,
@@ -108,6 +112,11 @@ const combineMultiChannel = (config: AppConfig | null, multiplayer: boolean): bo
   multiplayer
     ? (config?.multiplayer_combine_multi_channel ?? true)
     : (config?.combine_multi_channel ?? true);
+
+// Without a usable saved microphone, take the first one, which is the default.
+// Capture gets the same ID, so the menu shows the device in use.
+const micInUse = (devices: readonly MicDevice[], saved: string | null): string | null =>
+  (findMicDevice(devices, saved) ?? devices.at(0))?.deviceId ?? saved;
 
 function playerConfigs(
   players: readonly PlaybackPlayer[],
@@ -284,11 +293,12 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
   const micDevices = useMicDevices(undefined, combineMultiChannel(config, multiplayer));
   const playing = isReady && isPlaying && !paused;
   const captureEnabled = captureWhile(playing, multiplayer, micUserEnabled);
+  const activeMicId = micInUse(micDevices, selectedMicId);
   const source = useMemo<PitchScoringSource>(
     () => ({ isReady, duration, getReferenceBuffer: getScoringBuffer, subscribe }),
     [duration, getScoringBuffer, isReady, subscribe],
   );
-  const configs = playerConfigs(sessionPlayers, selectedMicId);
+  const configs = playerConfigs(sessionPlayers, activeMicId);
   const latencySec = latencyCompensation(config);
   const playerInput = (index: number): PlayerMicInput => ({
     player: playerAt(configs, index),
@@ -358,10 +368,10 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
     if (multiplayer || micDevices.length <= 1) {
       return;
     }
-    const currentIndex = micDevices.findIndex((device) => device.deviceId === selectedMicId);
+    const currentIndex = micDevices.findIndex((device) => device.deviceId === activeMicId);
     const next = micDevices[(currentIndex + 1) % micDevices.length];
     selectMic(next.deviceId);
-  }, [micDevices, multiplayer, selectMic, selectedMicId]);
+  }, [activeMicId, micDevices, multiplayer, selectMic]);
 
   const handleToggleMicMonitor = useCallback(() => {
     const next = !micMonitorUserEnabled;

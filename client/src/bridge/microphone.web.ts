@@ -229,7 +229,14 @@ const listDevices = async (_combineChannels: boolean): Promise<MicrophoneInfo[]>
     (device) => device.kind === 'audioinput' && device.deviceId !== '',
   );
   const namedInputs = audioInputs.filter((device) => device.deviceId !== 'default');
-  const inputs = namedInputs.length > 0 ? namedInputs : audioInputs;
+  // Browsers list the default microphone first, but Chrome gives it an extra
+  // 'default' entry, so move the device in that entry's group to the front.
+  const defaultGroup = audioInputs.find((device) => device.deviceId === 'default')?.groupId;
+  const isDefault = (device: MediaDeviceInfo): boolean =>
+    device.groupId === defaultGroup && device.deviceId !== 'communications';
+  const inputs = (namedInputs.length > 0 ? namedInputs : audioInputs).toSorted(
+    (left, right) => Number(isDefault(right)) - Number(isDefault(left)),
+  );
 
   return inputs.map((device, index) => {
     const name = device.label.trim() || `Microphone ${index + 1}`;

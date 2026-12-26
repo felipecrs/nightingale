@@ -98,17 +98,27 @@ pub(crate) fn list_microphones(
     let mut out = Vec::new();
     let mut errors = Vec::new();
 
-    for (host_id, host_name) in audio_hosts() {
+    // The UI takes the first microphone as the default one.
+    let default_host = cpal::default_host();
+    let default_id = default_host
+        .default_input_device()
+        .and_then(|device| device.id().ok());
+    let mut hosts = audio_hosts();
+    hosts.sort_by_key(|(host_id, _)| *host_id != default_host.id());
+
+    for (host_id, host_name) in hosts {
         let Ok(host) = cpal::host_from_id(host_id) else {
             continue;
         };
-        let devices = match host.input_devices() {
-            Ok(devices) => devices,
+        let mut devices: Vec<_> = match host.input_devices() {
+            Ok(devices) => devices.collect(),
             Err(error) => {
                 errors.push(format!("{host_name}: {error}"));
                 continue;
             }
         };
+        // Sorted before same-named devices are dropped, so the default one stays.
+        devices.sort_by_key(|device| device.id().ok() != default_id);
 
         for device in devices {
             let Ok(config) = device.default_input_config() else {
