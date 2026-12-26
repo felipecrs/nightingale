@@ -24,6 +24,7 @@ below.
 - The phone link QR code now shows in installed desktop builds instead of an empty white frame.
 - The phone queue page now reconnects after the phone locks or loses network and refreshes the queue and playback controls, so it no longer stays out of sync with the host.
 - Transcribed lyrics no longer pick up lines such as "No annotations or descriptions. Go." or rows of dots. Analyze a song again to fix its lyrics.
+- Scoring now compares your voice with the moment of the song you were singing, so notes sung on time count fully, and a mic that stops sending sound stops earning points. If you raised Mic latency by hand to get better scores, run the latency test again.
 
 ### Features
 

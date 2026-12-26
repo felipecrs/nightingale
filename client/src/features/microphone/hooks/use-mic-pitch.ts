@@ -9,17 +9,21 @@ import { useMicSamples } from '@/features/microphone/hooks/use-mic-samples';
 import { SampleRing } from '@/features/microphone/lib/sample-ring';
 import { PITCH_WINDOW_SAMPLES } from '@/features/playback/lib/pitch/constants';
 import { createPitchDetector, detectPitchFromSamples } from '@/features/playback/lib/pitch/detect';
+import type { MicPitchReading } from '@/features/playback/lib/pitch/state';
 
 /** ~30 Hz pitch updates: more than enough for vocal pitch tracking. */
 const PITCH_TICK_MS = 33;
 const RING_CAPACITY = PITCH_WINDOW_SAMPLES * 2;
+/** No new audio for this long means the capture stopped, not that it delivers in bursts. */
+const STALLED_CAPTURE_MS = 500;
 
 const defaultAdapter = microphoneAdapter;
 
 export function useMicPitch(captureId: string, enabled: boolean) {
-  const [latestPitch, setLatestPitch] = useState<number | null>(null);
+  const [latestPitch, setLatestPitch] = useState<MicPitchReading | null>(null);
   const ringRef = useRef<SampleRing | null>(null);
   const sampleRateRef = useRef(0);
+  const frameAtRef = useRef(0);
 
   if (ringRef.current === null) {
     ringRef.current = new SampleRing(RING_CAPACITY);
@@ -28,6 +32,7 @@ export function useMicPitch(captureId: string, enabled: boolean) {
   useMicSamples(
     captureId,
     (frame) => {
+      frameAtRef.current = performance.now();
       sampleRateRef.current = frame.sample_rate;
       ringRef.current?.push(frame.samples);
     },
@@ -47,14 +52,14 @@ export function useMicPitch(captureId: string, enabled: boolean) {
     const tick = () => {
       const ring = ringRef.current;
       const sr = sampleRateRef.current;
-      if (!ring || sr === 0) {
-        return;
-      }
-      if (!ring.readMostRecent(window)) {
-        return;
-      }
-      const hz = detectPitchFromSamples(detector, window, sr);
-      setLatestPitch(hz);
+      const frameAt = frameAtRef.current;
+      const live = sr > 0 && performance.now() - frameAt <= STALLED_CAPTURE_MS;
+      const hz =
+        live && ring?.readMostRecent(window) === true
+          ? detectPitchFromSamples(detector, window, sr)
+          : null;
+      const windowMidMs = (PITCH_WINDOW_SAMPLES / sr / 2) * 1000;
+      setLatestPitch(hz === null ? null : { hz, heardAtMs: frameAt - windowMidMs });
     };
 
     const id = setInterval(tick, PITCH_TICK_MS);
