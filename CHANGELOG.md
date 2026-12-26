@@ -23,6 +23,7 @@ below.
 - Nightingale can connect to Jellyfin servers that have legacy authorization turned off, the default since Jellyfin 12. It now sends its client details in the standard `Authorization` header instead of only `X-Emby-Authorization`, which those servers ignore. A failed connection test or login on desktop also shows the error text instead of "undefined".
 - Videos with embedded cover art now show it in the library instead of their first frame. For songs already in your library, use Refresh metadata.
 - The phone link QR code now shows in installed desktop builds instead of an empty white frame.
+- Lyrics with line timings (LRC) no longer go out of sync after a line with two sentences in it. Use Realign on a song to fix it.
 - The phone queue page now reconnects after the phone locks or loses network and refreshes the queue and playback controls, so it no longer stays out of sync with the host.
 - Transcribed lyrics no longer pick up lines such as "No annotations or descriptions. Go." or rows of dots. Analyze a song again to fix its lyrics.
 - Scoring now compares your voice with the moment of the song you were singing, so notes sung on time count fully, and a mic that stops sending sound stops earning points. If you raised Mic latency by hand to get better scores, run the latency test again.
