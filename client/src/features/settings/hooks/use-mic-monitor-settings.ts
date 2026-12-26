@@ -1,6 +1,8 @@
+import { useAtom } from 'jotai';
 import { useState } from 'react';
 
 import { MIC_EFFECTS_SUPPORTED } from '@/bridge/microphone';
+import { micMonitoringAtom } from '@/features/microphone/atoms/mic-monitor';
 import type { MicDevice } from '@/features/microphone/queries/use-mic-devices';
 import {
   DEFAULTS,
@@ -40,12 +42,13 @@ function useMonitorSliders(config: AppConfig | undefined) {
 
 function useMonitorSwitches(config: AppConfig | undefined) {
   const { mutate } = useConfigMutation();
+  const [monitoring, setMonitoring] = useAtom(micMonitoringAtom);
 
   return {
-    monitoring: config?.mic_monitoring === true,
+    monitoring,
     echoCancellation: config?.mic_echo_cancellation === true,
     noiseSuppression: config?.mic_noise_suppression === true,
-    setMonitoring: (on: boolean) => mutate({ mic_monitoring: on }),
+    setMonitoring,
     setEchoCancellation: (on: boolean) => mutate({ mic_echo_cancellation: on }),
     setNoiseSuppression: (on: boolean) => mutate({ mic_noise_suppression: on }),
   };

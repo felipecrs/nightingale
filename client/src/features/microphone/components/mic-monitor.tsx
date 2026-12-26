@@ -6,7 +6,11 @@ import { toast } from 'sonner';
 import { subscribeConfigSavedElsewhere } from '@/bridge/config';
 import { applyMicConfig, canCaptureMic, subscribeMicHowl } from '@/bridge/microphone';
 import { isSessionPlayback } from '@/bridge/playback-session';
-import { micMonitorPausedAtom, sessionMicsAtom } from '@/features/microphone/atoms/mic-monitor';
+import {
+  micMonitoringAtom,
+  micMonitorPausedAtom,
+  sessionMicsAtom,
+} from '@/features/microphone/atoms/mic-monitor';
 import { useMicCapture } from '@/features/microphone/hooks/use-mic-pitch';
 import { t } from '@/i18n';
 import { useConfig } from '@/shared/config/use-config';
@@ -127,12 +131,10 @@ function MonitoredMic({ deviceId }: { deviceId: string | null }) {
 export function MicMonitor() {
   const { data: config } = useConfig();
   const sessionMics = useAtomValue(sessionMicsAtom);
+  const monitoring = useAtomValue(micMonitoringAtom);
   // The delay test takes the monitor over and keeps it silent, so no other window plays.
   const testing = useAtomValue(micMonitorPausedAtom);
-  const owner = useMonitorOwner(
-    config?.mic_monitoring === true && canCaptureMic(),
-    testing || isSessionPlayback(),
-  );
+  const owner = useMonitorOwner(monitoring && canCaptureMic(), testing || isSessionPlayback());
   const generation = useDeviceGeneration();
   useMicConfigSync(config);
 
