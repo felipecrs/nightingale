@@ -220,7 +220,13 @@ function namePlayer(player: InternalPlayerMicState, devices: readonly MicDevice[
     profile: player.profile,
     microphoneId: player.microphoneId,
     color: player.color,
-    micName: device?.label ?? player.microphoneId ?? t('settings.microphone.default'),
+    micName:
+      device?.label ??
+      t(
+        player.microphoneId === null
+          ? 'settings.microphone.default'
+          : 'settings.microphone.selected',
+      ),
     pitchScore: player.pitchScore,
     rawScore: player.rawScore,
     series: player.series,

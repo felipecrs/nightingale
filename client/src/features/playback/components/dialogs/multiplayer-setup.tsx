@@ -409,9 +409,7 @@ function PlayerRows({
                     (microphone) => microphone.deviceId === player.microphoneId,
                   ) && (
                     <SelectItem value={player.microphoneId}>
-                      {t('playback.dialogs.multiplayerSetup.selectedMicrophoneValue1', {
-                        value1: player.microphoneId,
-                      })}
+                      {t('settings.microphone.selected')}
                     </SelectItem>
                   )}
               </SelectGroup>
