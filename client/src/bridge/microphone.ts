@@ -1,13 +1,20 @@
+import type { AppConfig } from '@/types/AppConfig';
 import type { MicCaptureOptions } from '@/types/MicCaptureOptions';
 import type { MicrophoneInfo } from '@/types/MicrophoneInfo';
 import type { MicSampleFrame } from '@/types/MicSampleFrame';
 
 import type { MicSamplesCallback, StopListening } from './microphone-samples';
 import { tauriMicrophoneAdapter } from './microphone.tauri';
-import { setWebMicMonitorGain, webMicrophoneAdapter } from './microphone.web';
+import { applyWebMicConfig, webMicrophoneAdapter } from './microphone.web';
 import { isTauri } from './runtime';
 
 export type { MicSamplesCallback, StopListening } from './microphone-samples';
+export type { AppliedMicSettings } from './microphone.web';
+export {
+  getAppliedMicSettings,
+  subscribeAppliedMicSettings,
+  subscribeMicHowl,
+} from './microphone.web';
 export type { MicCaptureOptions, MicSampleFrame };
 
 export type MicrophoneAdapter = {
@@ -24,9 +31,15 @@ export type MicrophoneAdapter = {
 
 export { tauriMicrophoneAdapter, webMicrophoneAdapter };
 
+/** Reverb, per-mic volume and browser processing exist only in the web monitor. */
+export const MIC_EFFECTS_SUPPORTED = !isTauri;
+
 export const microphoneAdapter: MicrophoneAdapter = isTauri
   ? tauriMicrophoneAdapter
   : webMicrophoneAdapter;
+
+/** False where the browser has no microphone API at all, such as the PS5's. */
+export const canCaptureMic = (): boolean => isTauri || 'mediaDevices' in navigator;
 
 export const listMicrophones = (combineChannels = true): Promise<MicrophoneInfo[]> =>
   microphoneAdapter.listDevices(combineChannels);
@@ -42,13 +55,12 @@ export const stopMicCapture = (): Promise<void> =>
   microphoneAdapter.stopCapture(DEFAULT_CAPTURE_ID);
 
 /**
- * Pushes a new monitor gain to the active web capture. In Tauri the same value
- * is applied server-side from `save_config` via `set_monitor_gain`, so this
- * call is a no-op in that build.
+ * Applies saved mic settings to the web captures. In Tauri the monitor gain is
+ * applied server-side from `save_config` via `set_monitor_gain`, and the other
+ * mic settings are web-only, so this is a no-op in that build.
  */
-export const updateMicMonitorGain = (value: number): void => {
-  if (isTauri) {
-    return;
+export const applyMicConfig = async (config: AppConfig): Promise<void> => {
+  if (!isTauri) {
+    await applyWebMicConfig(config);
   }
-  setWebMicMonitorGain(value);
 };

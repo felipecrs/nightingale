@@ -1,3 +1,4 @@
+import { useSetAtom } from 'jotai';
 import {
   createContext,
   useCallback,
@@ -11,6 +12,7 @@ import {
 import { toast } from 'sonner';
 
 import type { PlaybackPlayer } from '@/bridge/playback-session';
+import { sessionMicsAtom } from '@/features/microphone/atoms/mic-monitor';
 import { useMicCapture, useMicPitch } from '@/features/microphone/hooks/use-mic-pitch';
 import { useMicReactive, type MicReactiveRef } from '@/features/microphone/hooks/use-mic-reactive';
 import { useMicDevices, type MicDevice } from '@/features/microphone/queries/use-mic-devices';
@@ -91,18 +93,13 @@ type InternalPlayerMicState = PlaybackPlayerMicState & { present: boolean };
 
 type PlayerMicInput = {
   player: MicPlayerConfig;
-  captureEnabled: boolean;
-  pitchEnabled: boolean;
-  emitAudio: boolean;
+  enabled: boolean;
   source: PitchScoringSource;
   latencySec: number;
 };
 
-type CaptureSettings = {
-  captureEnabled: boolean;
-  pitchEnabled: boolean;
-  emitAudio: boolean;
-};
+/** The app-wide monitor plays the voice, so these captures only feed pitch tracking. */
+const CAPTURE_OPTIONS = { emit_audio: false };
 
 const latencyCompensation = (config: AppConfig | null): number =>
   config?.mic_latency_compensation_sec ?? DEFAULT_MIC_LATENCY_COMPENSATION_SEC;
@@ -150,49 +147,41 @@ function playerAt(players: readonly MicPlayerConfig[], index: number): MicPlayer
   };
 }
 
-function captureSettings(
-  multiplayer: boolean,
-  playbackActive: boolean,
-  micUserEnabled: boolean,
-  micMonitorUserEnabled: boolean,
-): CaptureSettings {
-  if (multiplayer) {
-    return {
-      captureEnabled: playbackActive || micMonitorUserEnabled,
-      pitchEnabled: playbackActive,
-      emitAudio: playbackActive && micMonitorUserEnabled,
-    };
-  }
-  const pitchEnabled = playbackActive && micUserEnabled;
-  return {
-    captureEnabled: pitchEnabled || micMonitorUserEnabled,
-    pitchEnabled,
-    emitAudio: playbackActive && micMonitorUserEnabled,
-  };
+/** Multiplayer captures whenever a song plays; solo only with the mic on. */
+const captureWhile = (playing: boolean, multiplayer: boolean, micOn: boolean): boolean =>
+  playing && (multiplayer || micOn);
+
+/** Lets the app-wide monitor play the players' mics while their song is open. */
+function usePublishSessionMics(players: readonly PlaybackPlayer[]): void {
+  const setSessionMics = useSetAtom(sessionMicsAtom);
+
+  useEffect(() => {
+    if (players.length === 0) {
+      return undefined;
+    }
+    setSessionMics(players.map((player) => player.microphoneId));
+    return () => setSessionMics(null);
+  }, [players, setSessionMics]);
 }
 
 function usePlayerMic({
   player,
-  captureEnabled,
-  pitchEnabled,
-  emitAudio,
+  enabled,
   source,
   latencySec,
 }: PlayerMicInput): InternalPlayerMicState {
-  const shouldCapture = captureEnabled && player.present;
-  const shouldTrackPitch = pitchEnabled && player.present;
-  const captureOptions = useMemo(() => ({ emit_audio: emitAudio }), [emitAudio]);
+  const shouldCapture = enabled && player.present;
   const { active: micCaptureActive, error: micCaptureError } = useMicCapture({
     captureId: player.id,
     deviceId: player.microphoneId,
     enabled: shouldCapture,
-    options: captureOptions,
+    options: CAPTURE_OPTIONS,
   });
   const {
     latestPitch,
     active: micPitchActive,
     error: micPitchError,
-  } = useMicPitch(player.id, shouldTrackPitch);
+  } = useMicPitch(player.id, shouldCapture);
   const { series, score } = usePitchScoring(
     { ...source, isReady: source.isReady && player.present },
     latestPitch,
@@ -289,17 +278,12 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
   const persistConfig = usePlaybackConfigPersist(config);
   const multiplayer = sessionPlayers.length > 0;
   const [micUserEnabled, setMicUserEnabled] = useState(config?.mic_active ?? true);
-  const [micMonitorUserEnabled, setMicMonitorUserEnabled] = useState(
-    config?.mic_monitoring ?? false,
-  );
+  const micMonitorUserEnabled = config?.mic_monitoring ?? false;
+  usePublishSessionMics(sessionPlayers);
   const [selectedMicId, setSelectedMicId] = useState<string | null>(config?.preferred_mic ?? null);
   const micDevices = useMicDevices(undefined, combineMultiChannel(config, multiplayer));
-  const settings = captureSettings(
-    multiplayer,
-    isReady && isPlaying && !paused,
-    micUserEnabled,
-    micMonitorUserEnabled,
-  );
+  const playing = isReady && isPlaying && !paused;
+  const captureEnabled = captureWhile(playing, multiplayer, micUserEnabled);
   const source = useMemo<PitchScoringSource>(
     () => ({ isReady, duration, getReferenceBuffer: getScoringBuffer, subscribe }),
     [duration, getScoringBuffer, isReady, subscribe],
@@ -308,7 +292,7 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
   const latencySec = latencyCompensation(config);
   const playerInput = (index: number): PlayerMicInput => ({
     player: playerAt(configs, index),
-    ...settings,
+    enabled: captureEnabled,
     source,
     latencySec,
   });
@@ -350,17 +334,14 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
     if (multiplayer) {
       return;
     }
-    setMicUserEnabled((previous) => {
-      const next = !previous;
-      if (!next && micMonitorUserEnabled) {
-        setMicMonitorUserEnabled(false);
-        persistConfig({ mic_active: false, mic_monitoring: false });
-      } else {
-        persistConfig({ mic_active: next });
-      }
-      return next;
-    });
-  }, [micMonitorUserEnabled, multiplayer, persistConfig]);
+    const next = !micUserEnabled;
+    setMicUserEnabled(next);
+    persistConfig(
+      !next && micMonitorUserEnabled
+        ? { mic_active: false, mic_monitoring: false }
+        : { mic_active: next },
+    );
+  }, [micMonitorUserEnabled, micUserEnabled, multiplayer, persistConfig]);
 
   const selectMic = useCallback(
     (deviceId: string) => {
@@ -383,16 +364,15 @@ export function PlaybackMicProvider({ config, players, children }: PlaybackMicPr
   }, [micDevices, multiplayer, selectMic, selectedMicId]);
 
   const handleToggleMicMonitor = useCallback(() => {
-    setMicMonitorUserEnabled((previous) => {
-      const next = !previous;
+    const next = !micMonitorUserEnabled;
+    // One write: a second one would start from the config without the first.
+    if (!multiplayer && next && !micUserEnabled) {
+      setMicUserEnabled(true);
+      persistConfig({ mic_monitoring: next, mic_active: true });
+    } else {
       persistConfig({ mic_monitoring: next });
-      if (!multiplayer && next && !micUserEnabled) {
-        setMicUserEnabled(true);
-        persistConfig({ mic_active: true });
-      }
-      return next;
-    });
-  }, [micUserEnabled, multiplayer, persistConfig]);
+    }
+  }, [micMonitorUserEnabled, micUserEnabled, multiplayer, persistConfig]);
 
   const stateValue = useMemo(
     () =>

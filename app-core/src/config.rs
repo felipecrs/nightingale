@@ -293,6 +293,13 @@ pub struct AppConfig {
     pub mic_monitoring: Option<bool>,
     #[serde(alias = "mic_mirror_gain")]
     pub mic_monitor_gain: Option<f64>,
+    /// Web monitor volume per microphone, keyed by device name. Mics without
+    /// an entry use `mic_monitor_gain`.
+    pub mic_monitor_gains: Option<HashMap<String, f64>>,
+    /// Web monitor reverb, 0 (off) to 1.
+    pub mic_monitor_reverb: Option<f64>,
+    pub mic_echo_cancellation: Option<bool>,
+    pub mic_noise_suppression: Option<bool>,
     pub mic_latency_compensation_sec: Option<f64>,
     pub combine_multi_channel: Option<bool>,
     pub multiplayer_combine_multi_channel: Option<bool>,
@@ -379,6 +386,10 @@ impl Default for AppConfig {
             mic_active: None,
             mic_monitoring: None,
             mic_monitor_gain: None,
+            mic_monitor_gains: None,
+            mic_monitor_reverb: None,
+            mic_echo_cancellation: None,
+            mic_noise_suppression: None,
             mic_latency_compensation_sec: None,
             combine_multi_channel: None,
             multiplayer_combine_multi_channel: None,

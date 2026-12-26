@@ -57,6 +57,9 @@ Toggle between dark and light themes from the sidebar. The theme preference is s
 | `whisper_model` | Whisper model size: `large-v3` (default), `large-v3-turbo`, `medium`, `small`, `base`, `tiny`. Ignored when `asr_engine` is `parakeet`. |
 | `beam_size` / `batch_size` | Decoder beam width and batch size for Whisper. Higher values are more accurate but slower and use more VRAM. |
 | `mic_monitor_gain` | Live monitor gain when mic monitoring is on. Range `0.0`–`2.0` (slider shown as 0–200%). Configs from older builds that used `mic_mirror_gain` are read transparently and migrated on next save. |
+| `mic_monitor_gains` | Monitor volume per microphone, keyed by device name. A microphone without an entry uses `mic_monitor_gain`. Self-hosted web only. |
+| `mic_monitor_reverb` | Reverb added to the monitored voice, `0.0` (default, off) to `1.0`. Self-hosted web only. |
+| `mic_echo_cancellation` / `mic_noise_suppression` | Browser processing applied when a microphone opens, off by default because it can add delay. The latency test always records without it. Self-hosted web only. |
 | `mic_latency_compensation_sec` | Speaker-to-mic latency compensation for pitch scoring. Tune manually or use the Settings latency test. |
 | `mic_active` / `mic_monitoring` / `preferred_mic` | Microphone state and the device chosen for scoring + monitoring. Older `mic_mirroring` configs are accepted and migrated on next save. |
 | `playback_mode` | `classic` replaces the menu with playback; `session` opens playback in a dedicated desktop window or browser tab so the menu can manage the queue. |

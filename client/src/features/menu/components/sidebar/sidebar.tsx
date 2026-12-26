@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { useLocation } from 'react-router';
 
+import { canCaptureMic } from '@/bridge/microphone';
 import { useMenuFocus } from '@/features/menu/providers/menu-focus-context';
 import { settingsTabFromPath } from '@/features/settings/components/constants';
 import {
@@ -16,7 +17,10 @@ import { SidebarContent, type SidebarCallback, type SidebarSubCallback } from '.
 import { SidebarDivider } from './sidebar-divider';
 import { Stats } from './stats';
 
-const REMOTE_SLOT_INDEX = 0;
+const MONITOR_SLOT_INDEX = 0;
+// The mic button is not rendered without a mic API, so it must not take a focus slot.
+const MONITOR_SLOTS = canCaptureMic() ? 1 : 0;
+const REMOTE_SLOT_INDEX = MONITOR_SLOT_INDEX + MONITOR_SLOTS;
 const THEME_SLOT_INDEX = REMOTE_SLOT_INDEX + 1;
 const FOLDER_SLOT_INDEX = THEME_SLOT_INDEX + 1;
 const MAIN_NAV_BASE_INDEX = FOLDER_SLOT_INDEX + 1;
@@ -29,6 +33,7 @@ export const Sidebar = ({ children }: PropsWithChildren<{}>) => {
   const [navigationCallbacks, setNavigationCallbacks] = useState<SidebarCallback[]>([]);
 
   const focusRef = useLatestRef(focus);
+  const monitorCallbackRef = useRef<SidebarCallback | null>(null);
   const remoteCallbackRef = useRef<SidebarCallback | null>(null);
   const themeCallbackRef = useRef<SidebarCallback | null>(null);
   const folderCallbackRef = useRef<SidebarSubCallback | null>(null);
@@ -40,6 +45,10 @@ export const Sidebar = ({ children }: PropsWithChildren<{}>) => {
   const cacheSlotIndex = navBaseIndex + navigationCallbacks.length;
   const actionsSlotIndex = cacheSlotIndex + 1;
   const sidebarCount = actionsSlotIndex + 1;
+
+  const registerMonitorCallback = useCallback((callback: (() => void) | null) => {
+    monitorCallbackRef.current = callback;
+  }, []);
 
   const registerRemoteCallback = useCallback((callback: (() => void) | null) => {
     remoteCallbackRef.current = callback;
@@ -67,6 +76,7 @@ export const Sidebar = ({ children }: PropsWithChildren<{}>) => {
 
   const sidebarCallbacks = useMemo(
     () => [
+      ...(MONITOR_SLOTS > 0 ? [() => monitorCallbackRef.current?.()] : []),
       () => remoteCallbackRef.current?.(),
       () => themeCallbackRef.current?.(),
       ...(settingsActive
@@ -106,6 +116,8 @@ export const Sidebar = ({ children }: PropsWithChildren<{}>) => {
     <SidebarProvider>
       <ShadCnSidebar>
         <Header
+          monitorIndex={MONITOR_SLOT_INDEX}
+          registerMonitorCallback={registerMonitorCallback}
           remoteIndex={REMOTE_SLOT_INDEX}
           registerRemoteCallback={registerRemoteCallback}
           themeIndex={THEME_SLOT_INDEX}

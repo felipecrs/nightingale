@@ -9,6 +9,7 @@ import { loadInterfaceLanguage } from '@/bridge/remote-control';
 import { LibraryPage } from '@/features/library/library-page';
 import { MenuLayout } from '@/features/menu/menu';
 import { MenuFocusProvider } from '@/features/menu/providers/menu-focus-context';
+import { MicMonitor } from '@/features/microphone/components/mic-monitor';
 import { Playback } from '@/features/playback/playback';
 import { RemoteQueuePage } from '@/features/remote/remote-queue';
 import { SettingsPage } from '@/features/settings/settings';
@@ -55,6 +56,7 @@ const InnerWrapper = () => (
       </BrowserRouter>
     </MenuFocusProvider>
     <Toaster />
+    <MicMonitor />
     {UPDATES_SUPPORTED && <UpdateAutoCheck />}
   </>
 );

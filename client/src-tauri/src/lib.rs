@@ -199,6 +199,7 @@ fn register_window_state(window: &WebviewWindow, state: WindowState) {
             }
         }
         WindowEvent::Destroyed if label == "main" => app.exit(0),
+        WindowEvent::Destroyed => microphones::stop_window_captures(&label),
         _ => {}
     });
 }

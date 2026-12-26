@@ -230,9 +230,8 @@ export const NAV = {
     window: 0,
     language: 1,
     microphone: 2,
-    micMonitorGain: 3,
-    micLatency: 4,
-    micTest: 5,
+    hearYourself: 3,
+    micMonitorGain: 4,
   },
   playback: {
     background: 0,
@@ -277,14 +276,40 @@ export function getAnalysisNav(isParakeet: boolean) {
       };
 }
 
-export function getSettingsStops(
-  tab: SettingsTab,
-  isParakeet: boolean,
+// The fields below the monitor volume move with the number of per-mic sliders,
+// and the web-only ones map to -1 when they aren't rendered.
+export function getMicNav(effects: boolean, micVolumes: number) {
+  const micVolume = NAV.general.micMonitorGain + 1;
+  const afterVolumes = micVolume + micVolumes;
+  const micLatency = effects ? afterVolumes + 2 : afterVolumes;
+  return {
+    micVolume,
+    reverb: effects ? afterVolumes : -1,
+    processing: effects ? afterVolumes + 1 : -1,
+    micLatency,
+    micTest: micLatency + 1,
+  };
+}
+
+export function getGeneralStops(
   hasMultiChannelInput: boolean,
+  effects: boolean,
+  micVolumes: number,
 ) {
-  if (tab === 'general') {
-    return [2, 2, hasMultiChannelInput ? 2 : 1, 1, 2, 2];
-  }
+  return [
+    2,
+    2,
+    hasMultiChannelInput ? 2 : 1,
+    1,
+    1,
+    ...Array.from({ length: micVolumes }, () => 1),
+    ...(effects ? [1, 2] : []),
+    2,
+    2,
+  ];
+}
+
+export function getSettingsStops(tab: Exclude<SettingsTab, 'general'>, isParakeet: boolean) {
   if (tab === 'playback') {
     return [2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1];
   }
