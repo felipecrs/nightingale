@@ -328,7 +328,7 @@
   "menu.sidebar.themeToggle.lightMode": "Mode clair",
   "menu.sidebar.updateAvailable": "Mise à jour disponible",
   "microphone.monitor.failed": "Impossible de diffuser votre micro : {{value1}}",
-  "microphone.monitor.howl": "Larsen détecté, le volume de votre micro a été baissé. Éloignez-le des enceintes.",
+  "microphone.monitor.howl": "Larsen détecté, le volume de votre micro a été baissé. Éloignez-le des enceintes, puis désactivez et réactivez « Diffuser mon micro dans les enceintes » pour rétablir le volume.",
   "microphone.monitor.missing": "Le microphone sélectionné n'est pas connecté.",
   "playback.actions.backToMenu": "Retour au menu",
   "playback.actions.exitPlayback": "Quitter la lecture",

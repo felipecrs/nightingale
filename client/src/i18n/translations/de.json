@@ -328,7 +328,7 @@
   "menu.sidebar.themeToggle.lightMode": "Hellmodus",
   "menu.sidebar.updateAvailable": "Update verfügbar",
   "microphone.monitor.failed": "Dein Mikrofon konnte nicht wiedergegeben werden: {{value1}}",
-  "microphone.monitor.howl": "Rückkopplung erkannt, dein Mikrofon wurde leiser gestellt. Halte es von den Lautsprechern fern.",
+  "microphone.monitor.howl": "Rückkopplung erkannt, dein Mikrofon wurde leiser gestellt. Halte es von den Lautsprechern fern und schalte dann „Mein Mikrofon über die Lautsprecher wiedergeben“ aus und wieder ein, um die Lautstärke wiederherzustellen.",
   "microphone.monitor.missing": "Das ausgewählte Mikrofon ist nicht verbunden.",
   "playback.actions.backToMenu": "Zurück zum Menü",
   "playback.actions.exitPlayback": "Wiedergabe beenden",

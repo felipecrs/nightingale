@@ -123,7 +123,8 @@ const currentSettings = (): MicSettings => {
 /** Volumes are saved by mic name; Chrome calls the default one "Default - <name>". */
 const gainFor = (label: string): number => {
   const { gain, gains } = currentSettings();
-  const name = Object.keys(gains).find((key) => label === key || label.endsWith(` - ${key}`));
+  const captured = label.trim();
+  const name = Object.keys(gains).find((key) => captured === key || captured.endsWith(` - ${key}`));
   return clampGain((name === undefined ? undefined : gains[name]) ?? gain);
 };
 
@@ -386,6 +387,8 @@ const restartCaptures = (): Promise<void> =>
     const reopen = [...activeCaptures].map(([captureId, { preferred, emitAudio }]) =>
       startCaptureInternal(captureId, preferred, { emit_audio: emitAudio }),
     );
+    // shortcut: a mic that fails to reopen stays closed until the song is paused or the
+    // monitor is switched off and on. Retry here if it happens in practice.
     // Wait for every mic even if one fails, or a later stop could run before a reopen lands.
     const failed = (await Promise.allSettled(reopen)).find(
       (result) => result.status === 'rejected',

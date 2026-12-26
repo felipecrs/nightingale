@@ -62,7 +62,7 @@ Toggle between dark and light themes from the sidebar. The theme preference is s
 | `mic_echo_cancellation` / `mic_noise_suppression` | Browser processing applied when a microphone opens, off by default because it can add delay. The latency test always records without it. Self-hosted web only. |
 | `mic_latency_compensation_sec` | Speaker-to-mic latency compensation for pitch scoring, used by any mic without its own entry in `mic_latency_by_device`. |
 | `mic_latency_by_device` | Delay in seconds for each microphone, keyed by its name. Set with the Settings latency test or slider. |
-| `mic_active` / `mic_monitoring` / `preferred_mic` | Microphone state and the device chosen for scoring + monitoring. Older `mic_mirroring` configs are accepted and migrated on next save. |
+| `mic_active` / `mic_monitoring` / `preferred_mic` | Microphone state and the device chosen for scoring + monitoring. `mic_monitoring` plays the mic on every screen of every device that opens the app. Older `mic_mirroring` configs are accepted and migrated on next save. |
 | `playback_mode` | `classic` replaces the menu with playback; `session` opens playback in a dedicated desktop window or browser tab so the menu can manage the queue. |
 | `master_volume` | Overall playback volume from `0.0` to `1.0` (0–100%, default `1.0`). |
 | `lyrics_vertical_position` / `lyrics_horizontal_position` | Playback lyrics placement. Vertical: `top`, `center`, `bottom`; horizontal: `left`, `center`, `right`. |

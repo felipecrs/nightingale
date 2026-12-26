@@ -112,6 +112,12 @@ export function createMonitorBus(context: AudioContext, onHowl: () => void): Mon
         },
         remove() {
           probes.delete(probe);
+          if (probes.size === 0) {
+            // Switching the monitor off and on is a fresh start for the guard too.
+            level = 1;
+            ceiling = 1;
+            guard.gain.value = 1;
+          }
           try {
             source.disconnect(volume);
             source.disconnect(analyser);

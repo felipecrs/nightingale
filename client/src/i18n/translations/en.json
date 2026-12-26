@@ -328,7 +328,7 @@
   "menu.sidebar.themeToggle.lightMode": "Light mode",
   "menu.sidebar.updateAvailable": "Update available",
   "microphone.monitor.failed": "Couldn't play your mic: {{value1}}",
-  "microphone.monitor.howl": "Feedback detected, so your mic was turned down. Move it away from the speakers.",
+  "microphone.monitor.howl": "Feedback detected, so your mic was turned down. Move it away from the speakers, then switch \"Play my mic through the speakers\" off and on to restore the volume.",
   "microphone.monitor.missing": "The selected microphone is not connected.",
   "playback.actions.backToMenu": "Back to menu",
   "playback.actions.exitPlayback": "Exit playback",

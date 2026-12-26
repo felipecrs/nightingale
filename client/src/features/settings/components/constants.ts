@@ -171,6 +171,10 @@ export const DEFAULTS = {
   beam_size: 8,
   batch_size: 8,
   mic_monitor_gain: 0.65,
+  mic_monitor_gains: null,
+  mic_monitor_reverb: null,
+  mic_echo_cancellation: null,
+  mic_noise_suppression: null,
   mic_latency_compensation_sec: DEFAULT_MIC_LATENCY_COMPENSATION_SEC,
   mic_latency_by_device: null,
   combine_multi_channel: true,
@@ -197,6 +201,10 @@ export const DEFAULTS = {
   | 'beam_size'
   | 'batch_size'
   | 'mic_monitor_gain'
+  | 'mic_monitor_gains'
+  | 'mic_monitor_reverb'
+  | 'mic_echo_cancellation'
+  | 'mic_noise_suppression'
   | 'mic_latency_compensation_sec'
   | 'mic_latency_by_device'
   | 'combine_multi_channel'
