@@ -71,8 +71,8 @@
     const context = new AudioContext(setup.context);
     try {
       await context.resume();
-      const url = URL.createObjectURL(new Blob([RECORDER], { type: 'text/javascript' }));
-      await context.audioWorklet.addModule(url);
+      // A data: URL, because a page opened from disk may not load a blob: module.
+      await context.audioWorklet.addModule(`data:text/javascript,${encodeURIComponent(RECORDER)}`);
       const recorder = new AudioWorkletNode(context, 'rec', { numberOfOutputs: 0 });
       const blocks = [];
       recorder.port.onmessage = (event) => blocks.push(event.data);
