@@ -604,7 +604,6 @@
   "settings.micMonitor.echoCancellation": "回声消除",
   "settings.micMonitor.hearYourself": "听到自己",
   "settings.micMonitor.hearYourselfDescription": "每台设备单独开关。开启后在菜单和歌曲之间保持开启。请让麦克风远离音箱。",
-  "settings.micMonitor.noMicAccess": "此浏览器无法访问麦克风。",
   "settings.micMonitor.micVolumes": "各麦克风音量",
   "settings.micMonitor.micVolumesDescription": "调整上方的音量会重置这些设置。",
   "settings.micMonitor.noiseSuppression": "降噪",

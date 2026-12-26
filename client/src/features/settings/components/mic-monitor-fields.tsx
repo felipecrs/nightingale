@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
 import {
-  canCaptureMic,
   getAppliedMicSettings,
   MIC_EFFECTS_SUPPORTED,
   subscribeAppliedMicSettings,
@@ -38,11 +37,7 @@ export function MicMonitorFields({ settings, getFocusClassName }: MicMonitorFiel
     <>
       <Field>
         <Label>{t('settings.micMonitor.hearYourself')}</Label>
-        <Hint>
-          {canCaptureMic()
-            ? t('settings.micMonitor.hearYourselfDescription')
-            : t('settings.micMonitor.noMicAccess')}
-        </Hint>
+        <Hint>{t('settings.micMonitor.hearYourselfDescription')}</Hint>
         <Label className="gap-1.5 text-xs/relaxed font-normal">
           <Checkbox
             checked={settings.monitoring}

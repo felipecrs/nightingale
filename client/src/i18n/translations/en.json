@@ -604,7 +604,6 @@
   "settings.micMonitor.echoCancellation": "Echo cancellation",
   "settings.micMonitor.hearYourself": "Hear yourself",
   "settings.micMonitor.hearYourselfDescription": "Each device has its own switch. It stays on in menus and between songs. Keep the mic away from the speakers.",
-  "settings.micMonitor.noMicAccess": "This browser has no microphone access.",
   "settings.micMonitor.micVolumes": "Volume per microphone",
   "settings.micMonitor.micVolumesDescription": "Moving the volume above resets these.",
   "settings.micMonitor.noiseSuppression": "Noise suppression",

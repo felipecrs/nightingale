@@ -604,7 +604,6 @@
   "settings.micMonitor.echoCancellation": "Echounterdrückung",
   "settings.micMonitor.hearYourself": "Sich selbst hören",
   "settings.micMonitor.hearYourselfDescription": "Jedes Gerät hat seinen eigenen Schalter. Er bleibt in Menüs und zwischen Songs an. Halte das Mikrofon von den Lautsprechern fern.",
-  "settings.micMonitor.noMicAccess": "Dieser Browser hat keinen Mikrofonzugriff.",
   "settings.micMonitor.micVolumes": "Lautstärke pro Mikrofon",
   "settings.micMonitor.micVolumesDescription": "Wenn du die Lautstärke oben änderst, werden diese zurückgesetzt.",
   "settings.micMonitor.noiseSuppression": "Rauschunterdrückung",

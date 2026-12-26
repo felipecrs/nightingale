@@ -604,7 +604,6 @@
   "settings.micMonitor.echoCancellation": "Annulation d'écho",
   "settings.micMonitor.hearYourself": "S'entendre",
   "settings.micMonitor.hearYourselfDescription": "Chaque appareil a son propre interrupteur. Il reste activé dans les menus et entre les chansons. Éloignez le micro des enceintes.",
-  "settings.micMonitor.noMicAccess": "Ce navigateur n'a pas accès au microphone.",
   "settings.micMonitor.micVolumes": "Volume par micro",
   "settings.micMonitor.micVolumesDescription": "Modifier le volume ci-dessus réinitialise ces réglages.",
   "settings.micMonitor.noiseSuppression": "Réduction du bruit",

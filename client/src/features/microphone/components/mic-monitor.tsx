@@ -134,7 +134,9 @@ export function MicMonitor() {
   const monitoring = useAtomValue(micMonitoringAtom);
   // The delay test takes the monitor over and keeps it silent, so no other window plays.
   const testing = useAtomValue(micMonitorPausedAtom);
-  const owner = useMonitorOwner(monitoring && canCaptureMic(), testing || isSessionPlayback());
+  // Until the config says which mic was chosen, nothing is opened.
+  const enabled = monitoring && config !== undefined && canCaptureMic();
+  const owner = useMonitorOwner(enabled, testing || isSessionPlayback());
   const generation = useDeviceGeneration();
   useMicConfigSync(config);
 
