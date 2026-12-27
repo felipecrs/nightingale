@@ -15,7 +15,7 @@ below.
 
 ### Fixes
 
-- Saving settings no longer changes the data folder, cache folders or library sources, and names sent by a client can no longer point outside Nightingale's folders.
+- Saving settings no longer changes the data folder, cache folders or library sources, and names sent by a client can no longer point outside Nightingale's folders. A web server with a fixed data folder (`NIGHTINGALE_DATA_PATH`, which the Docker image and the Linux installer set) also ignores folders sent to setup. Reading the settings while they are being saved can no longer reset them to their defaults.
 - MP4 and other video files now take their title from the file's tags instead of the file name, so the lyrics search looks for the right song. For songs already in your library, use Refresh metadata, then Refetch lyrics & align on the analyzed ones.
 - Analyzing a long song with the Karaoke separator on a slow CPU no longer fails after an hour with “Server crashed” while the vocals are still being separated, and the progress bar now moves during separation.
 - On NVIDIA GPUs under Linux, running out of GPU memory no longer makes the following songs fail with “CUDACachingAllocator”. PyTorch may now reserve more GPU memory.

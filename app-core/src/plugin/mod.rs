@@ -171,7 +171,7 @@ fn resolve_executable(manifest: &PluginManifest, dir: &Path) -> Result<PathBuf, 
 fn validate_manifest(manifest: &PluginManifest, dir: &Path) -> Result<(), NightingaleError> {
     if !valid_id(&manifest.id) {
         return Err(NightingaleError::Other(
-            "plugin id must match [a-z0-9._-]+".into(),
+            "plugin id must match [a-z0-9._-]+ and not end with a dot".into(),
         ));
     }
     if manifest.name.trim().is_empty() || manifest.name.chars().count() > MAX_NAME_CHARS {
